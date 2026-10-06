@@ -1,0 +1,8 @@
+target/
+osrm-data/
+*.osm.pbf
+*.osrm*
+.idea/
+*.iml
+.vscode/
+.DS_Store

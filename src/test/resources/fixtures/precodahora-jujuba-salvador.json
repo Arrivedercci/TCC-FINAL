@@ -1,0 +1,103 @@
+{
+  "codigo": 80,
+  "dataConsulta": "2026-09-16 23:08:08-00:00",
+  "pagina": 1,
+  "totalRegistros": 529,
+  "totalPaginas": 4,
+  "registrosporPagina": 25,
+  "centro": { "latitude": -12.97111, "longitude": -38.51083, "raio": 15.0 },
+  "resultado": [
+    {
+      "produto": {
+        "codProduto": "7890000440134",
+        "gtin": 7890000440134,
+        "ncm": 48192000,
+        "ncmGrupo": "PAPELARIA",
+        "cod_nfce": "23872045580",
+        "descricao": "DOCE JUJUBA",
+        "precoUnitario": 0.57,
+        "unidade": "UN",
+        "data": "2026-09-16 14:21:07-00:00",
+        "timeSpan": 31621
+      },
+      "estabelecimento": {
+        "nomeEstabelecimento": "PONTO DAS FESTAS",
+        "endLogradouro": "RUA SERGIPE", "endNumero": "000039",
+        "cep": "41830040", "bairro": "PITUBA",
+        "codMunicipio": 2927408, "municipio": "SALVADOR", "uf": "BA",
+        "cnpj": "40900674000167",
+        "latitude": -13.0070252, "longitude": -38.4599218,
+        "tentativa": 2.0, "distancia": 6.8098
+      }
+    },
+    {
+      "produto": {
+        "codProduto": "07027108000117979",
+        "gtin": null,
+        "ncm": 20079990,
+        "ncmGrupo": "ACUCARES E DERIVADOS",
+        "cod_nfce": "23872818413",
+        "descricao": "JUJUBA DORI FRUTAS",
+        "precoUnitario": 0.6,
+        "unidade": "UN",
+        "data": "2026-09-16 16:36:26-00:00",
+        "timeSpan": 23502
+      },
+      "estabelecimento": {
+        "nomeEstabelecimento": "MERCADINHO CASA DAS BAIANAS",
+        "endLogradouro": "RUA CAPITAO VICENCIO CONSTANTINO FIGUEREDO", "endNumero": "24",
+        "cep": "40435650", "bairro": "MASSARANDUBA",
+        "codMunicipio": 2927408, "municipio": "SALVADOR", "uf": "BA",
+        "cnpj": "07027108000117",
+        "latitude": -12.9244951, "longitude": -38.5005142,
+        "tentativa": 1.0, "distancia": 5.3025
+      }
+    },
+    {
+      "produto": {
+        "codProduto": "7897064811399",
+        "gtin": 7897064811399,
+        "ncm": 17049020,
+        "ncmGrupo": "ACUCARES E DERIVADOS",
+        "cod_nfce": "23874222443",
+        "descricao": "JUJUBA GOMA MASCAVEL UN",
+        "precoUnitario": 1.0,
+        "unidade": "UN",
+        "data": "2026-09-16 20:33:53-00:00",
+        "timeSpan": 9898
+      },
+      "estabelecimento": {
+        "nomeEstabelecimento": "FRANGOS E CIA",
+        "endLogradouro": "RODOVIA BA 001", "endNumero": "S/N",
+        "cep": "44470000", "bairro": "TAIPOCA",
+        "codMunicipio": 2933208, "municipio": "VERA CRUZ", "uf": "BA",
+        "cnpj": "21083500000104",
+        "latitude": -12.9997539, "longitude": -38.6386046,
+        "tentativa": 3.0, "distancia": 14.2062
+      }
+    },
+    {
+      "produto": {
+        "codProduto": "7896451903235",
+        "gtin": 7896451903235,
+        "ncm": 17049020,
+        "ncmGrupo": "ACUCARES E DERIVADOS",
+        "cod_nfce": "23864415076",
+        "descricao": "JUJUBA GOMETS FRUTAS 32G",
+        "precoUnitario": 0.75,
+        "unidade": "UNID",
+        "data": "2026-09-14 20:23:05-00:00",
+        "timeSpan": 9903
+      },
+      "estabelecimento": {
+        "nomeEstabelecimento": "BOMBONIERE RODRIGUES LTDA",
+        "endLogradouro": "RUA OITO DE NOVEMBRO", "endNumero": "43",
+        "cep": "41290200", "bairro": "PIRAJA",
+        "codMunicipio": 2927408, "municipio": "SALVADOR", "uf": "BA",
+        "cnpj": "57552782000199",
+        "latitude": -12.9021477, "longitude": -38.4597403,
+        "tentativa": 1.0, "distancia": 9.4582
+      }
+    }
+  ]
+}

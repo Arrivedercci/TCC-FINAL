@@ -1,0 +1,102 @@
+{
+  "codigo": 200,
+  "dataConsulta": "2026-09-30 17:31:49-03:00",
+  "pagina": 1,
+  "totalRegistros": 3,
+  "totalPaginas": 1,
+  "resultado": [
+    {
+      "produto": {
+        "codProduto": "000001",
+        "gtin": 7896047200458,
+        "ncm": 10063011,
+        "ncmGrupo": "CEREAIS",
+        "cod_nfce": "11111111111",
+        "descricao": "ARROZ PARB CORADINI 1KG",
+        "precoUnitario": 4.39,
+        "precoLiquido": 0.97,
+        "precoBruto": 4.39,
+        "desconto": 3.42,
+        "unidade": "UN",
+        "data": "2026-09-30 10:35:14-03:00",
+        "timeSpan": 25000
+      },
+      "estabelecimento": {
+        "nomeEstabelecimento": "MIX BOCA DO RIO",
+        "cnpj": "17260964000171",
+        "endLogradouro": "RUA DA PAZ",
+        "endNumero": "10",
+        "cep": "41710000",
+        "bairro": "BOCA DO RIO",
+        "municipio": "SALVADOR",
+        "codMunicipio": 2927408,
+        "uf": "BA",
+        "latitude": -12.9455,
+        "longitude": -38.4215,
+        "tentativa": 1.0
+      }
+    },
+    {
+      "produto": {
+        "codProduto": "000002",
+        "gtin": 7891021006071,
+        "ncm": 9012100,
+        "ncmGrupo": "CAFE",
+        "cod_nfce": "22222222222",
+        "descricao": "CAFE MELIT TRAD 250G",
+        "precoUnitario": 14.19,
+        "precoLiquido": 12.99,
+        "precoBruto": 14.19,
+        "desconto": 1.20,
+        "unidade": "PC",
+        "data": "2026-09-30 16:13:21-03:00",
+        "timeSpan": 5000
+      },
+      "estabelecimento": {
+        "nomeEstabelecimento": "SENDAS DISTRIBUIDORA",
+        "cnpj": "06057223054182",
+        "endLogradouro": "AV IMBUI",
+        "endNumero": "20",
+        "cep": "41720000",
+        "bairro": "IMBUI",
+        "municipio": "SALVADOR",
+        "codMunicipio": 2927408,
+        "uf": "BA",
+        "latitude": -12.9702,
+        "longitude": -38.4188,
+        "tentativa": 1.0
+      }
+    },
+    {
+      "produto": {
+        "codProduto": "000003",
+        "gtin": 7897261800011,
+        "ncm": 17019900,
+        "ncmGrupo": "ACUCAR",
+        "cod_nfce": "33333333333",
+        "descricao": "ACUCAR CAETE CRISTAL 1KG",
+        "precoUnitario": 2.49,
+        "precoLiquido": null,
+        "precoBruto": 2.49,
+        "desconto": null,
+        "unidade": "UN",
+        "data": "2026-09-30 17:50:07-03:00",
+        "timeSpan": 100
+      },
+      "estabelecimento": {
+        "nomeEstabelecimento": "REDE FORT",
+        "cnpj": "19788273000170",
+        "endLogradouro": "RUA A",
+        "endNumero": "30",
+        "cep": "41710001",
+        "bairro": "BOCA DO RIO",
+        "municipio": "SALVADOR",
+        "codMunicipio": 2927408,
+        "uf": "BA",
+        "latitude": -12.9401,
+        "longitude": -38.4307,
+        "tentativa": 1.0
+      }
+    }
+  ]
+}

@@ -1,0 +1,17 @@
+# Perfil de conveniencia: aponta a carga para o censo por GTIN de 30/09/2026.
+#
+# Existe porque a forma anterior -- passar --mercador.carga.arquivo e
+# --mercador.carga.fonte na linha de comando -- e facil de errar em silencio:
+# se os argumentos nao chegarem, o perfil `carga` sobe a base PADRAO (22/09) e
+# o log diz "concluida" do mesmo jeito. Aconteceu.
+#
+# Uso, sempre com o perfil `carga` junto (e ele que ativa o CommandLineRunner):
+#
+#   mvn spring-boot:run -Dspring-boot.run.profiles=carga,carga-censo
+#
+# No IntelliJ: em "Active profiles" da configuracao de execucao, escrever
+#   carga,carga-censo
+mercador:
+  carga:
+    arquivo: seed/observacoes-censo-30set.csv
+    fonte: censo-manual-gtin-30set

@@ -1,0 +1,135 @@
+spring:
+  application:
+    name: mercador
+  datasource:
+    url: jdbc:postgresql://localhost:5433/mercador
+    username: mercador
+    password: mercador
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+    properties:
+      hibernate:
+        format_sql: true
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+  batch:
+    jdbc:
+      initialize-schema: always
+    job:
+      enabled: false
+
+mercador:
+  api:
+    # Curinga de porta: o servidor de dev do Flutter sorteia a porta.
+    # Em producao, trocar por dominio explicito.
+    origens-permitidas: http://localhost:[*],http://127.0.0.1:[*]
+  catalogo:
+    # Limiar de word_similarity (pg_trgm) na busca por texto livre. Calibrado
+    # para word_similarity, NAO para similarity: ver ProdutoRepository.
+    limiar-similaridade: 0.4
+    limite-resultados: 20
+  recomendacao:
+    # Pesos padrao (ADR-007). Devem somar 1.0.
+    peso-preco: 0.50
+    peso-completude: 0.30
+    peso-distancia: 0.20
+    # Aparo de outliers na normalizacao min-max. 1.0 desativa.
+    percentil-corte: 0.95
+    # Piso de completude: mercados abaixo disso sao cortados ANTES da
+    # pontuacao. Sem o piso, a soma ponderada deixa um mercado com 0%% da
+    # lista vencer por ser barato e perto. 0.0 desativa (soma ponderada pura).
+    completude-minima: 0.5
+    # Numero de finalistas que recebem distancia de rota real (ADR-009).
+    finalistas-para-rota: 20
+    # Quantos mercados o pre-filtro geografico devolve no maximo.
+    max-candidatos: 50
+    raio-busca-km-padrao: 10
+    municipio-ibge-padrao: 2927408
+    # Observacao mais velha que isto e tratada como ausente: preco defasado e
+    # ruido com aparencia de informacao, e a imputacao lida melhor com a lacuna.
+    idade-maxima-horas: 72
+  geo:
+    # Salvador. Pre-filtro do ADR-009.
+    municipio-ibge-padrao: 2927408
+    raio-busca-km-padrao: 10
+  fonte:
+    # NAO ativar sem autorizacao da SEFAZ-BA (ADR-010).
+    preco-da-hora:
+      habilitado: false
+      base-url: https://precodahora.ba.gov.br
+      intervalo-entre-requisicoes-ms: 1000
+      # LIMIAR PROVISORIO (Achado 68). Descarta a observacao cujo desconto
+      # passe desta fracao do preco unitario: a base manual tem arroz de 1 kg
+      # a R$ 0,97 depois de R$ 3,42 de desconto sobre R$ 4,39, e uma linha
+      # dessas vence qualquer ranking de preco. O filtro e sobre o DESCONTO,
+      # nao sobre o preco, entao promocao legitima e preco baixo passam.
+      # NAO esta calibrado: nos 187 registros com preco unitario transcrito nao
+      # existe desconto entre 13% e 78%, logo qualquer valor entre 0.20 e 0.70
+      # da o mesmo resultado. Cada descarte vai para log para permitir
+      # recalibrar quando houver volume. 1.0 desativa.
+      desconto-maximo-relativo: 0.40
+  carga:
+    # Perfil `carga`: sobe uma base manual no banco (nao passa pelo job, que
+    # simula a consulta por TERMO; estas bases foram coletadas por GTIN).
+    # Rodar com --spring.profiles.active=carga.
+    #
+    # Base de 22/09 (367 observacoes, chave_origem = cod_nfce da nota):
+    #   arquivo: seed/observacoes-3km.csv
+    #   fonte:   coleta-manual-gtin-3km
+    #
+    # Censo por GTIN de 30/09 (746 observacoes, 102 estabelecimentos):
+    #   use o perfil de conveniencia, que ja aponta para os dois valores:
+    #   --spring.profiles.active=carga,carga-censo
+    #   Ver application-carga-censo.yml. Passar os dois valores na linha de
+    #   comando tambem funciona, mas se eles nao chegarem a carga sobe a base
+    #   PADRAO abaixo e o log diz "concluida" igual -- por isso o perfil.
+    # A chave_origem dessa base e sintetica (censo30set-<gtin>-<cnpj>), porque
+    # o cod_nfce nao foi transcrito. Idempotente do mesmo jeito: o indice
+    # uq_observacao_origem cobre (chave_origem, gtin, cnpj).
+    arquivo: seed/observacoes-3km.csv
+    fonte: coleta-manual-gtin-3km
+  coleta:
+    # Raio de cada consulta, em km. Raio menor = mais pontos de grade, porem
+    # menos chance de estourar o teto de ~100 registros por consulta (e o vies
+    # de preco que vem junto, ADR-010).
+    raio-km: 3.0
+    janela-horas: 72
+    # A fonte devolve no maximo 4 paginas de 25, mesmo declarando centenas.
+    max-paginas: 4
+    intervalo-entre-requisicoes-ms: 1000
+    tamanho-do-lote: 20
+    # Salvador. Trocar para um bairro reduz muito o ciclo durante o desenvolvimento.
+    caixa:
+      lat-min: -13.02
+      lon-min: -38.55
+      lat-max: -12.73
+      lon-max: -38.29
+    # Termos de varredura. Comece pequeno: pontos x termos x paginas cresce
+    # rapido, e o job avisa no arranque se o ciclo estimado passar de 4h.
+    termos:
+      - arroz
+      - feijao
+      - leite
+      - acucar
+      - cafe
+      - oleo de soja
+      - macarrao
+      - farinha
+      - sal
+      - manteiga
+
+  osrm:
+    base-url: http://localhost:5000
+    habilitado: false
+
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
+    operations-sorter: method
+
+logging:
+  level:
+    br.mercador: DEBUG

@@ -1,0 +1,91 @@
+spring:
+  application:
+    name: mercador
+  datasource:
+    url: jdbc:postgresql://localhost:5432/mercador
+    username: mercador
+    password: mercador
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+    properties:
+      hibernate:
+        format_sql: true
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+  batch:
+    jdbc:
+      initialize-schema: always
+    job:
+      enabled: false
+
+mercador:
+  recomendacao:
+    # Pesos padrao (ADR-007). Devem somar 1.0.
+    peso-preco: 0.50
+    peso-completude: 0.30
+    peso-distancia: 0.20
+    # Aparo de outliers na normalizacao min-max. 1.0 desativa.
+    percentil-corte: 0.95
+    # Piso de completude: mercados abaixo disso sao cortados ANTES da
+    # pontuacao. Sem o piso, a soma ponderada deixa um mercado com 0%% da
+    # lista vencer por ser barato e perto. 0.0 desativa (soma ponderada pura).
+    completude-minima: 0.5
+    # Numero de finalistas que recebem distancia de rota real (ADR-009).
+    finalistas-para-rota: 20
+    # Quantos mercados o pre-filtro geografico devolve no maximo.
+    max-candidatos: 50
+    raio-busca-km-padrao: 10
+    municipio-ibge-padrao: 2927408
+    # Observacao mais velha que isto e tratada como ausente: preco defasado e
+    # ruido com aparencia de informacao, e a imputacao lida melhor com a lacuna.
+    idade-maxima-horas: 72
+  geo:
+    # Salvador. Pre-filtro do ADR-009.
+    municipio-ibge-padrao: 2927408
+    raio-busca-km-padrao: 10
+  fonte:
+    # NAO ativar sem autorizacao da SEFAZ-BA (ADR-010).
+    preco-da-hora:
+      habilitado: false
+      base-url: https://precodahora.ba.gov.br
+      intervalo-entre-requisicoes-ms: 1000
+  coleta:
+    # Raio de cada consulta, em km. Raio menor = mais pontos de grade, porem
+    # menos chance de estourar o teto de ~100 registros por consulta (e o vies
+    # de preco que vem junto, ADR-010).
+    raio-km: 3.0
+    janela-horas: 72
+    # A fonte devolve no maximo 4 paginas de 25, mesmo declarando centenas.
+    max-paginas: 4
+    intervalo-entre-requisicoes-ms: 1000
+    tamanho-do-lote: 20
+    # Salvador. Trocar para um bairro reduz muito o ciclo durante o desenvolvimento.
+    caixa:
+      lat-min: -13.02
+      lon-min: -38.55
+      lat-max: -12.73
+      lon-max: -38.29
+    # Termos de varredura. Comece pequeno: pontos x termos x paginas cresce
+    # rapido, e o job avisa no arranque se o ciclo estimado passar de 4h.
+    termos:
+      - arroz
+      - feijao
+      - leite
+      - acucar
+      - cafe
+      - oleo de soja
+      - macarrao
+      - farinha
+      - sal
+      - manteiga
+
+  osrm:
+    base-url: http://localhost:5000
+    habilitado: false
+
+logging:
+  level:
+    br.mercador: DEBUG

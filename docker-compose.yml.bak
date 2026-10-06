@@ -1,0 +1,34 @@
+services:
+
+  db:
+    image: postgis/postgis:16-3.4
+    container_name: mercador-db
+    environment:
+      POSTGRES_DB: mercador
+      POSTGRES_USER: mercador
+      POSTGRES_PASSWORD: mercador
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U mercador"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  # OSRM - distancia de rota real (ADR-009).
+  # Antes do primeiro `up`, rode uma vez os passos do README (secao OSRM)
+  # para baixar e preparar o extrato OSM da Bahia em ./osrm-data.
+  osrm:
+    image: ghcr.io/project-osrm/osrm-backend:latest
+    container_name: mercador-osrm
+    command: osrm-routed --algorithm mld /data/bahia-latest.osrm
+    ports:
+      - "5000:5000"
+    volumes:
+      - ./osrm-data:/data
+    profiles: ["routing"]
+
+volumes:
+  pgdata:

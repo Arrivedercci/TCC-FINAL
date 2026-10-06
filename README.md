@@ -28,18 +28,21 @@ completo ficaria pior colocado.
 ## Estado atual
 
 **Motor de recomendacao**
+
 - Pontuacao ponderada com normalizacao min-max e aparo de outliers
 - Piso de completude (sem ele, um mercado com 0% da lista vence por ser barato e perto)
 - Imputacao de faltantes ao preco mediano regional
 - Baselines de comparacao (`CheapestBaseline`, `NearestBaseline`)
 
 **Ingestao**
+
 - `PriceSourcePort` com dois adapters: `PrecoDaHoraAdapter` e `CsvSeedAdapter`
 - Saneamento na fronteira, com contabilidade de descartes
 - Job Spring Batch: grade de varredura, rate limiting, retry, skip e retomada
 - Diario de execucao em `execucao_coleta`
 
 **Persistencia**
+
 - PostGIS + pg_trgm; views materializadas de preco vigente, descricao canonica
   e mediana regional
 - Escrita em lote com upsert; leitura em JPA

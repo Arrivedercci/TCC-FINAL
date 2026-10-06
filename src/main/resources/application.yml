@@ -1,10 +1,15 @@
+server:
+  # O Dokku informa a porta pela variavel PORT.
+  port: ${PORT:8080}
+
 spring:
   application:
     name: mercador
   datasource:
-    url: jdbc:postgresql://localhost:5433/mercador
-    username: mercador
-    password: mercador
+    # Em producao (Dokku) os tres valores vem de variaveis de ambiente.
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5433/mercador}
+    username: ${SPRING_DATASOURCE_USERNAME:mercador}
+    password: ${SPRING_DATASOURCE_PASSWORD:mercador}
   jpa:
     hibernate:
       ddl-auto: validate
@@ -25,7 +30,7 @@ mercador:
   api:
     # Curinga de porta: o servidor de dev do Flutter sorteia a porta.
     # Em producao, trocar por dominio explicito.
-    origens-permitidas: http://localhost:[*],http://127.0.0.1:[*]
+    origens-permitidas: ${MERCADOR_ORIGENS:http://localhost:[*],http://127.0.0.1:[*]}
   catalogo:
     # Limiar de word_similarity (pg_trgm) na busca por texto livre. Calibrado
     # para word_similarity, NAO para similarity: ver ProdutoRepository.

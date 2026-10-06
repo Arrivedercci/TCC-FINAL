@@ -29,7 +29,7 @@ public class CorsConfig implements WebMvcConfigurer {
     private final String[] origens;
 
     public CorsConfig(
-            @Value("${mercador.api.origens-permitidas:http://localhost:[*],http://127.0.0.1:[*]}")
+            @Value("${mercador.api.origens-permitidas:http://mercador-front.app.ic.ufba.br,http://localhost:[*],http://127.0.0.1:[*]}")
             String[] origens) {
         this.origens = origens;
     }

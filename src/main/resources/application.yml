@@ -29,8 +29,9 @@ spring:
 mercador:
   api:
     # Curinga de porta: o servidor de dev do Flutter sorteia a porta.
-    # Em producao, trocar por dominio explicito.
-    origens-permitidas: ${MERCADOR_ORIGENS:http://localhost:[*],http://127.0.0.1:[*]}
+    # O front publicado no Dokku da UFBA tambem entra na lista padrao.
+    # MERCADOR_ORIGENS substitui a lista inteira (nao acrescenta).
+    origens-permitidas: ${MERCADOR_ORIGENS:http://mercador-front.app.ic.ufba.br,http://localhost:[*],http://127.0.0.1:[*]}
   catalogo:
     # Limiar de word_similarity (pg_trgm) na busca por texto livre. Calibrado
     # para word_similarity, NAO para similarity: ver ProdutoRepository.

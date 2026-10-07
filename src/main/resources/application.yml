@@ -56,7 +56,26 @@ mercador:
     municipio-ibge-padrao: 2927408
     # Observacao mais velha que isto e tratada como ausente: preco defasado e
     # ruido com aparencia de informacao, e a imputacao lida melhor com a lacuna.
-    idade-maxima-horas: 72
+    # O filtro mora no PrecoVigenteReader (AND pv.idade_horas <= :idadeMaxima).
+    #
+    # 72 h era o valor de projeto, coerente com a defasagem da fonte. Nao serve
+    # para as bases MANUAIS, que nao envelhecem porque nao ha coleta nova: em
+    # 07/10/2026 a observacao mais nova do censo de 30/09 ja tinha 170 h e a
+    # mais velha da base de 22/09, 433 h. Com 72 h NADA passa, todo mercado fica
+    # com completude zero, o piso de 0,5 corta todos e a recomendacao devolve
+    # lista vazia -- sem erro nenhum no log.
+    #
+    # 2160 h = 90 dias: cobre as duas bases com folga para elas continuarem
+    # envelhecendo. ATENCAO: 0 NAO desativa. RecomendacaoProperties faz
+    # `idadeMaximaHoras <= 0 ? 72 : idadeMaximaHoras`, entao zero volta
+    # silenciosamente para 72 -- diferente de completude-minima, onde 0.0
+    # desativa de verdade.
+    #
+    # Isto NAO resolve a reprodutibilidade: idade_horas e calculado com now()
+    # dentro da view materializada preco_vigente, no momento do refresh. Para o
+    # experimento, o certo e fixar uma data-base de referencia (pendencia do
+    # ADR-005), nao alargar a janela.
+    idade-maxima-horas: ${MERCADOR_IDADE_MAXIMA_HORAS:2160}
   geo:
     # Salvador. Pre-filtro do ADR-009.
     municipio-ibge-padrao: 2927408

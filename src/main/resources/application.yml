@@ -31,7 +31,10 @@ mercador:
     # Curinga de porta: o servidor de dev do Flutter sorteia a porta.
     # O front publicado no Dokku da UFBA tambem entra na lista padrao.
     # MERCADOR_ORIGENS substitui a lista inteira (nao acrescenta).
-    origens-permitidas: ${MERCADOR_ORIGENS:http://mercador-front.app.ic.ufba.br,http://localhost:[*],http://127.0.0.1:[*]}
+    # As DUAS origens do front ficam na lista durante a transicao para HTTPS:
+    # o esquema faz parte da origem, entao liberar so uma troca um bloqueio por
+    # outro. Sobreponivel por MERCADOR_ORIGENS sem rebuild.
+    origens-permitidas: ${MERCADOR_ORIGENS:https://mercador-front.app.ic.ufba.br,http://mercador-front.app.ic.ufba.br,http://localhost:[*],http://127.0.0.1:[*]}
   catalogo:
     # Limiar de word_similarity (pg_trgm) na busca por texto livre. Calibrado
     # para word_similarity, NAO para similarity: ver ProdutoRepository.

@@ -41,10 +41,21 @@ mercador:
     limiar-similaridade: 0.4
     limite-resultados: 20
   recomendacao:
-    # Pesos padrao (ADR-007). Devem somar 1.0.
-    peso-preco: 0.50
-    peso-completude: 0.30
-    peso-distancia: 0.20
+    # Pesos (ADR-007). NAO declarados aqui de proposito.
+    #
+    # Eles vem da elicitacao BWM em ElicitacaoDeReferencia, que guarda as
+    # RESPOSTAS (completude como mais importante, distancia como menos,
+    # e as tres comparacoes 3 / 5 / 3) e recalcula o vetor a partir delas:
+    # completude 0,6444 / preco 0,2444 / distancia 0,1111, xi 0,0889.
+    #
+    # Repetir o vetor aqui criaria duas versoes do mesmo numero, livres para
+    # divergir. Para sobrepor — num experimento, numa comparacao de cenarios —
+    # descomente os tres e facam eles somar 1,0; os tres ausentes (ou zero)
+    # fazem a elicitacao prevalecer, e um vetor que nao soma 1 falha alto.
+    #
+    # peso-preco: 0.50
+    # peso-completude: 0.30
+    # peso-distancia: 0.20
     # Aparo de outliers na normalizacao min-max. 1.0 desativa.
     percentil-corte: 0.95
     # Piso de completude: mercados abaixo disso sao cortados ANTES da

@@ -26,7 +26,17 @@ public record Pesos(double preco, double distancia, double completude) {
         }
     }
 
-    /** Padrao do projeto: preco 0,50 / completude 0,30 / distancia 0,20. */
+    /**
+     * Um vetor neutro, usado por testes que precisam de pesos quaisquer para
+     * exercitar o motor de pontuacao.
+     *
+     * <p><b>Nao sao os pesos do projeto.</b> Os pesos do projeto vem de uma
+     * elicitacao BWM — ver {@link ElicitacaoDeReferencia} — e em producao saem
+     * de {@code mercador.recomendacao.peso-*}. Os numeros abaixo sao anteriores
+     * a elicitacao e sobreviveram so porque varios testes dependem deles para
+     * suas asserticoes de ordenacao; troca-los mudaria os testes sem mudar
+     * nada do sistema.
+     */
     public static Pesos padrao() {
         return new Pesos(0.50, 0.20, 0.30);
     }

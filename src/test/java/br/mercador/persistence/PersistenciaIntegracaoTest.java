@@ -6,6 +6,8 @@ import br.mercador.catalog.application.BuscaDeProdutos;
 import br.mercador.catalog.persistence.ProdutoEntity;
 import br.mercador.ingestion.seed.CargaDaBaseReal;
 import br.mercador.pricing.persistence.ProjecoesService;
+import br.mercador.merchant.persistence.BairroDeReferencia;
+import br.mercador.merchant.persistence.BairroDeReferenciaReader;
 import br.mercador.merchant.persistence.EstabelecimentoEntity;
 import br.mercador.merchant.persistence.EstabelecimentoRepository;
 import org.junit.jupiter.api.BeforeEach;
@@ -26,6 +28,7 @@ import java.time.Instant;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.within;
 
 /**
  * Verifica as camadas que nenhum teste unitario alcanca: migracao Flyway,
@@ -93,6 +96,20 @@ class PersistenciaIntegracaoTest {
 
     @Autowired
     private BuscaDeProdutos busca;
+
+    @Autowired
+    private BairroDeReferenciaReader bairros;
+
+    /**
+     * Idade maxima absurdamente grande, de proposito.
+     *
+     * <p>{@code preco_vigente.idade_horas} se calcula com {@code now()}, logo a
+     * idade dos dados do censo CRESCE a cada dia. Um teste que usasse a idade
+     * configurada (2160 h) passaria hoje e quebraria sozinho quando a base
+     * passasse de 90 dias, sem nada ter mudado no codigo. E o item pendente do
+     * ADR-005 aparecendo como fragilidade de teste.
+     */
+    private static final double SEM_LIMITE_DE_IDADE = 1_000_000;
 
     @BeforeEach
     void limpar() {
@@ -340,5 +357,113 @@ class PersistenciaIntegracaoTest {
                 agora.minusSeconds(3600), agora, chaveOrigem,
                 cnpj, nome, "RUA TESTE", "1", "IMBUI", "41720200",
                 "SALVADOR", municipioIbge, "BA", lat, lon, 1.0);
+    }
+
+    // ---------------------------------------------------------------
+    // Origens por bairro: a alternativa a geolocalizacao e ao CEP
+    // ---------------------------------------------------------------
+
+    @Test
+    @DisplayName("os bairros de referencia saem do censo real: 21 bairros, 102 mercados")
+    void bairrosDeReferenciaSaemDoCensoReal() throws Exception {
+        carga("seed/observacoes-censo-30set.csv", "censo-manual-gtin-30set").run();
+        projecoes.refrescarTudo();
+
+        List<BairroDeReferencia> lista = bairros.buscar(SALVADOR, SEM_LIMITE_DE_IDADE);
+
+        assertThat(lista).hasSize(21);
+        assertThat(lista.stream().mapToInt(BairroDeReferencia::mercados).sum())
+                .as("todo mercado da base mora em exatamente um bairro")
+                .isEqualTo(102);
+        assertThat(lista.get(0).bairro()).isEqualTo("BOCA DO RIO");
+        assertThat(lista.get(0).mercados()).isEqualTo(19);
+        assertThat(lista.get(1).bairro()).isEqualTo("PERNAMBUES");
+        assertThat(lista.get(1).mercados()).isEqualTo(18);
+    }
+
+    @Test
+    @DisplayName("A ARMADILHA: o centroide cai dentro da nuvem de mercados do bairro")
+    void centroideCaiDentroDaNuvemDeMercados() throws Exception {
+        carga("seed/observacoes-censo-30set.csv", "censo-manual-gtin-30set").run();
+        projecoes.refrescarTudo();
+
+        for (BairroDeReferencia b : bairros.buscar(SALVADOR, SEM_LIMITE_DE_IDADE)) {
+            Double latMin = jdbc.queryForObject(
+                    "SELECT min(latitude) FROM estabelecimento WHERE bairro = ?",
+                    Double.class, b.bairro());
+            Double latMax = jdbc.queryForObject(
+                    "SELECT max(latitude) FROM estabelecimento WHERE bairro = ?",
+                    Double.class, b.bairro());
+            Double lonMin = jdbc.queryForObject(
+                    "SELECT min(longitude) FROM estabelecimento WHERE bairro = ?",
+                    Double.class, b.bairro());
+            Double lonMax = jdbc.queryForObject(
+                    "SELECT max(longitude) FROM estabelecimento WHERE bairro = ?",
+                    Double.class, b.bairro());
+
+            // Trocar latitude por longitude nesta consulta nao daria erro: daria
+            // um ponto no meio do Atlantico, e todo o ranking de distancia sairia
+            // errado em silencio. Como latitude anda por -12,9 e longitude por
+            // -38,4, a troca viola estes limites na hora.
+            assertThat(b.latitude())
+                    .as("latitude do centroide de %s", b.bairro())
+                    .isBetween(latMin, latMax);
+            assertThat(b.longitude())
+                    .as("longitude do centroide de %s", b.bairro())
+                    .isBetween(lonMin, lonMax);
+        }
+    }
+
+    @Test
+    @DisplayName("ACHADO: a mediana ignora o mercado com bairro errado; a media seria arrastada")
+    void oPontoDeReferenciaResisteARotuloErrado() throws Exception {
+        carga("seed/observacoes-censo-30set.csv", "censo-manual-gtin-30set").run();
+        projecoes.refrescarTudo();
+
+        BairroDeReferencia arvores = bairros.buscar(SALVADOR, SEM_LIMITE_DE_IDADE)
+                .stream()
+                .filter(b -> b.bairro().equals("CAMINHO DAS ARVORES"))
+                .findFirst()
+                .orElseThrow();
+
+        // Dos 6 mercados gravados nesse bairro, 5 estao num raio de 0,4 km e o
+        // REDEMIX esta a 3,46 km dos outros cinco -- o bairro gravado para ele
+        // nao corresponde a sua coordenada. A media ficaria a 0,39-0,76 km de
+        // cada um dos cinco corretos; a mediana fica a 0,11-0,39 km.
+        assertThat(arvores.latitude()).isCloseTo(-12.9785694, within(1e-6));
+        assertThat(arvores.longitude()).isCloseTo(-38.4559935, within(1e-6));
+
+        // O que de fato importa: o ponto tem de estar junto do aglomerado, nao
+        // no meio do caminho entre ele e o ponto mal rotulado.
+        Double kmAteOAglomerado = jdbc.queryForObject("""
+                SELECT ST_Distance(
+                           ST_SetSRID(ST_MakePoint(?, ?), 4326)::geography,
+                           ST_SetSRID(ST_MakePoint(-38.45502, -12.97835), 4326)::geography
+                       ) / 1000.0
+                """, Double.class, arvores.longitude(), arvores.latitude());
+        assertThat(kmAteOAglomerado)
+                .as("distancia do ponto de referencia ao mercado mais central do bairro")
+                .isLessThan(0.2);
+    }
+
+    @Test
+    @DisplayName("bairro sem preco dentro da idade maxima nao e oferecido")
+    void bairroSemPrecoVigenteNaoEOferecido() throws Exception {
+        carga("seed/observacoes-censo-30set.csv", "censo-manual-gtin-30set").run();
+        projecoes.refrescarTudo();
+
+        // Os precos do censo tem dias de idade; com teto de uma hora, nenhum
+        // bairro responde. Oferecer bairro assim produziria ranking vazio sem
+        // explicar por que.
+        assertThat(bairros.buscar(SALVADOR, 1)).isEmpty();
+    }
+
+    @Test
+    @DisplayName("municipio fora da base nao devolve bairro nenhum")
+    void municipioForaDaBaseNaoDevolveBairro() throws Exception {
+        carga("seed/observacoes-censo-30set.csv", "censo-manual-gtin-30set").run();
+        projecoes.refrescarTudo();
+
+        assertThat(bairros.buscar(VERA_CRUZ, SEM_LIMITE_DE_IDADE)).isEmpty();
     }
 }

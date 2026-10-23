@@ -22,7 +22,7 @@ public class BuscaDeProdutos {
     private final int limitePadrao;
 
     public BuscaDeProdutos(ProdutoRepository produtos,
-                           @Value("${mercador.catalogo.limiar-similaridade:0.4}") double limiarPadrao,
+                           @Value("${mercador.catalogo.limiar-similaridade:0.55}") double limiarPadrao,
                            @Value("${mercador.catalogo.limite-resultados:20}") int limitePadrao) {
         this.produtos = produtos;
         this.limiarPadrao = limiarPadrao;

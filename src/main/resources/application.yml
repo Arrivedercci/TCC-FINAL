@@ -38,7 +38,24 @@ mercador:
   catalogo:
     # Limiar de word_similarity (pg_trgm) na busca por texto livre. Calibrado
     # para word_similarity, NAO para similarity: ver ProdutoRepository.
-    limiar-similaridade: 0.4
+    #
+    # Era 0.4 e deixava passar ruido: "cafe" devolvia os 5 cafes e depois
+    # ACUCAR CAETE e dois FEIJAO CARIOCA, porque o trigrama casa "cafe" com
+    # "CAETE" e com "CAR". Medido contra a base de 23/10 em 11 termos
+    # (cafe, caf, leite, leit, lei, feijao, feij, arroz, arro, manteiga,
+    # farinha, acucar, oleo), a distribuicao e bimodal:
+    #
+    #   casamento legitimo  >= 0,90
+    #   ruido               <= 0,50
+    #
+    # O vale e largo e o valor podia estar em qualquer ponto de [0,55; 0,70]
+    # sem mudar um unico resultado. 0.55 e a ponta conservadora: a que mais
+    # preserva recall entre as que limpam.
+    #
+    # ATENCAO ao prefixo: "cafe" ja limpa em 0,45, mas "caf" carrega o mesmo
+    # ruido ate 0,50. Calibrar so com a palavra inteira teria deixado o
+    # autocompletar sujo — que e justamente quando o usuario esta olhando.
+    limiar-similaridade: 0.55
     limite-resultados: 20
   recomendacao:
     # Pesos (ADR-007). NAO declarados aqui de proposito.

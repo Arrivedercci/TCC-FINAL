@@ -343,6 +343,36 @@ class PersistenciaIntegracaoTest {
                 .isGreaterThanOrEqualTo(0.4);
     }
 
+    @Test
+    @DisplayName("ACHADO: o limiar de 0,4 deixava 'cafe' devolver acucar e feijao")
+    void aBuscaNaoDevolveRuidoDeTrigrama() throws Exception {
+        carga("seed/observacoes-censo-30set.csv", "censo-manual-gtin-30set").run();
+        projecoes.refrescarTudo();
+
+        // O trigrama casa "cafe" com "CAETE" (ACUCAR CAETE) e com "CAR"
+        // (FEIJAO CARIOCA). Medido: o ruido fica em 0,50 ou menos e o
+        // casamento legitimo em 0,90 ou mais.
+        assertThat(descricoes(busca.porTermo("cafe", null, null)))
+                .isNotEmpty()
+                .allSatisfy(d -> assertThat(d).contains("CAFE"));
+
+        // O prefixo e o caso que importa: "caf" carregava o ruido ate 0,50,
+        // mais fundo que a palavra inteira. Calibrar so com "cafe" teria
+        // deixado o autocompletar sujo.
+        assertThat(descricoes(busca.porTermo("caf", null, null)))
+                .isNotEmpty()
+                .allSatisfy(d -> assertThat(d).contains("CAFE"));
+
+        // E o limiar novo nao pode ter cortado o que achava antes.
+        assertThat(descricoes(busca.porTermo("leite", null, null))).hasSize(4);
+        assertThat(descricoes(busca.porTermo("manteiga", null, null))).hasSize(5);
+        assertThat(descricoes(busca.porTermo("arroz", null, null))).hasSize(5);
+    }
+
+    private static List<String> descricoes(List<ProdutoEntity> produtos) {
+        return produtos.stream().map(ProdutoEntity::getDescricaoCanonica).toList();
+    }
+
     private static List<String> gtins(List<ProdutoEntity> produtos) {
         return produtos.stream().map(p -> String.valueOf(p.getGtin())).toList();
     }

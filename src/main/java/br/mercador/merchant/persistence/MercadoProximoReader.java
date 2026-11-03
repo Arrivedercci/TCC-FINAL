@@ -25,6 +25,7 @@ public class MercadoProximoReader {
     private static final String SQL = """
             SELECT e.cnpj,
                    e.nome_fantasia,
+                   e.bairro,
                    e.latitude,
                    e.longitude,
                    ST_Distance(
@@ -44,6 +45,7 @@ public class MercadoProximoReader {
     private static final RowMapper<MercadoProximo> MAPEADOR = (rs, linha) -> new MercadoProximo(
             rs.getString("cnpj").trim(),
             rs.getString("nome_fantasia"),
+            rs.getString("bairro"),
             rs.getDouble("latitude"),
             rs.getDouble("longitude"),
             rs.getDouble("distancia_km"));

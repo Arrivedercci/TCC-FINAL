@@ -15,7 +15,8 @@ class WeightedScoringTest {
     private final ScoringStrategy motor = new WeightedScoring(1.0, 0.0);
 
     private static CandidatoMercado mercado(String cnpj, String custo, double km, double completude) {
-        return new CandidatoMercado(cnpj, "Mercado " + cnpj, new BigDecimal(custo), km, completude, List.of());
+        return new CandidatoMercado(cnpj, "Mercado " + cnpj, "Centro",
+                new BigDecimal(custo), km, completude, List.of());
     }
 
     @Test

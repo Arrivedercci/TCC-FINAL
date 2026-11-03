@@ -81,6 +81,7 @@ public class MontadorDeCandidatosService {
                 .map(mercado -> MontadorDeCandidato.montar(
                         mercado.cnpj(),
                         mercado.nomeFantasia(),
+                        mercado.bairro(),
                         distanciaDe(mercado, porCnpj),
                         pedido.itens(),
                         precosPorMercado.getOrDefault(mercado.cnpj(), Map.of()),

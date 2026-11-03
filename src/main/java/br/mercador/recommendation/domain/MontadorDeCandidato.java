@@ -30,13 +30,14 @@ public final class MontadorDeCandidato {
     public static CandidatoMercado montar(
             String cnpj,
             String nome,
+            String bairro,
             double distanciaKm,
             List<ItemDaLista> lista,
             Map<Long, BigDecimal> precosDoMercado,
             Map<Long, BigDecimal> medianasRegionais) {
 
         BigDecimal custo = BigDecimal.ZERO;
-        List<Long> faltantes = new ArrayList<>();
+        List<ItemDaCesta> itens = new ArrayList<>(lista.size());
         int comparaveis = 0;
         int encontrados = 0;
 
@@ -45,7 +46,11 @@ public final class MontadorDeCandidato {
             BigDecimal precoLocal = precosDoMercado.get(item.gtin());
 
             if (precoLocal != null) {
-                custo = custo.add(precoLocal.multiply(quantidade));
+                BigDecimal unitario = arredondar(precoLocal);
+                BigDecimal subtotal = unitario.multiply(quantidade);
+                custo = custo.add(subtotal);
+                itens.add(new ItemDaCesta(
+                        item.gtin(), item.quantidade(), unitario, subtotal, false));
                 comparaveis++;
                 encontrados++;
                 continue;
@@ -53,21 +58,41 @@ public final class MontadorDeCandidato {
 
             BigDecimal mediana = medianasRegionais.get(item.gtin());
             if (mediana == null) {
-                continue; // sem referencia em lugar nenhum: ignorado
+                // Sem referencia em lugar nenhum: fora do custo e fora da
+                // completude. Entra na lista mesmo assim, com preco nulo, para
+                // a tela poder dizer que ele existe e por que nao tem preco.
+                itens.add(new ItemDaCesta(
+                        item.gtin(), item.quantidade(), null, null, false));
+                continue;
             }
-            custo = custo.add(mediana.multiply(quantidade));
-            faltantes.add(item.gtin());
+
+            BigDecimal unitario = arredondar(mediana);
+            BigDecimal subtotal = unitario.multiply(quantidade);
+            custo = custo.add(subtotal);
+            itens.add(new ItemDaCesta(
+                    item.gtin(), item.quantidade(), unitario, subtotal, true));
             comparaveis++;
         }
 
         double completude = comparaveis == 0 ? 0.0 : (double) encontrados / comparaveis;
 
+        // O preco unitario e arredondado ANTES de multiplicar, e o custo e a
+        // soma dos subtotais. Nao e detalhe: a mediana regional pode ter tres
+        // casas, e arredondar so na exibicao faria "preco x quantidade" nao
+        // bater com o subtotal na propria linha da tabela. Assim valem as duas
+        // propriedades que o usuario confere no olho — cada linha fecha, e a
+        // coluna fecha com o total. Custa centavos de exatidao que ninguem ve.
         return new CandidatoMercado(
                 cnpj,
                 nome,
+                bairro,
                 custo.setScale(2, RoundingMode.HALF_UP),
                 distanciaKm,
                 completude,
-                faltantes);
+                itens);
+    }
+
+    private static BigDecimal arredondar(BigDecimal valor) {
+        return valor.setScale(2, RoundingMode.HALF_UP);
     }
 }

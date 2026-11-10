@@ -5,6 +5,7 @@ import br.mercador.ingestion.persistence.IngestaoRepository;
 import br.mercador.catalog.application.BuscaDeProdutos;
 import br.mercador.catalog.persistence.ProdutoEntity;
 import br.mercador.ingestion.seed.CargaDaBaseReal;
+import br.mercador.ingestion.seed.CargaDeClasses;
 import br.mercador.pricing.persistence.ProjecoesService;
 import br.mercador.merchant.persistence.BairroDeReferencia;
 import br.mercador.merchant.persistence.BairroDeReferenciaReader;
@@ -82,12 +83,21 @@ class PersistenciaIntegracaoTest {
     private ProjecoesService projecoes;
 
     /**
+     * A carga passou a carregar tambem o catalogo de classes (ADR-013 6), e a
+     * recusar se a view classe_inconsistente nao estiver vazia. Para a base de
+     * 22/09 isso e silencioso: os 9 GTINs dela estao em produto-classe.csv com
+     * gramatura declarada, logo entram em classe sem violar o invariante.
+     */
+    @Autowired
+    private CargaDeClasses classesDeProduto;
+
+    /**
      * O loader recebe arquivo E fonte desde que existe mais de uma base manual:
      * a de 22/09 com o cod_nfce das notas e o censo de 30/09 com chave
      * sintetica. Ver CargaDaBaseReal.
      */
     private CargaDaBaseReal carga(String arquivo, String fonte) {
-        return new CargaDaBaseReal(ingestao, projecoes, arquivo, fonte);
+        return new CargaDaBaseReal(ingestao, projecoes, classesDeProduto, arquivo, fonte);
     }
 
     private CargaDaBaseReal cargaDe22Set() {

@@ -43,6 +43,9 @@ public final class PrecoDaHoraMapper {
      * trouxe `MANTEIGA COM SAL DAVACA 200G` como PT e `OLEO SOJA SOYA` como
      * FRC9 - os dois sao embalagem de consumo, como PC e PCT, e sem eles o
      * mesmo GTIN carrega tres rotulos de unidade diferentes na base.
+     *
+     * <p>BDJ (bandeja, BDJ9 no Atacadao) e PACOTE entraram com o censo de
+     * 10/11/2026 (coxa de frango e farinha de trigo), pelo mesmo motivo.
      */
     private static final Map<String, String> UNIDADES = Map.ofEntries(
             Map.entry("UN", "UN"),
@@ -55,6 +58,8 @@ public final class PrecoDaHoraMapper {
             Map.entry("PCT9", "UN"),
             Map.entry("PT", "UN"),
             Map.entry("FRC", "UN"),
+            Map.entry("BDJ", "UN"),
+            Map.entry("PACOTE", "UN"),
             Map.entry("KG", "KG"),
             Map.entry("G", "G"),
             Map.entry("L", "L"),

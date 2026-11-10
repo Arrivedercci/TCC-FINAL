@@ -1,0 +1,101 @@
+gtin,classe_slug,marca,apresentacao,unidade_medida,quantidade_embalagem,no_orcamento,motivo_exclusao,status
+7898403782387,leite-uht-integral-1l,Betânia,integral 1 L com tampa,L,1.000,sim,,censado 10/11: 67
+7898403780130,leite-uht-integral-1l,Betânia,integral 1 L,L,1.000,sim,,censado 10/11: 17 (volume 1 L confirmado)
+7898215151708,leite-uht-integral-1l,Piracanjuba,integral 1 L,L,1.000,sim,,censado 10/11: 29
+7898945133203,leite-uht-integral-1l,Damare,integral 1 L,L,1.000,sim,,censado 10/11: 44
+7898387120380,leite-uht-integral-1l,Natville,integral 1 L,L,1.000,sim,,censado 10/11: 17
+7891021006071,cafe-torrado-moido-250g,Melitta,tradicional vácuo 250 g,G,250.000,sim,,censado 10/11: 48
+7891021006927,cafe-torrado-moido-250g,Melitta,extra forte vácuo 250 g,G,250.000,nao,fora do corte,a coletar
+7891021006088,cafe-torrado-moido-250g,Melitta,tradicional sachê 250 g,G,250.000,nao,fora do corte,a coletar
+7891021006095,cafe-torrado-moido-250g,Melitta,extra forte sachê 250 g,G,250.000,nao,fora do corte,a coletar
+7896348301441,cafe-torrado-moido-250g,Melitta,Regiões Brasileiras Terras Capixabas 250 g,G,250.000,nao,fora do corte,a coletar
+7898286200039,cafe-torrado-moido-250g,Maratá,tradicional vácuo 250 g,G,250.000,sim,,censado 10/11: 60
+7898286200060,cafe-torrado-moido-250g,Maratá,tradicional empacotado 250 g,G,250.000,nao,fora do corte,a coletar
+7896224817189,cafe-torrado-moido-250g,Kimimo,tradicional vácuo 250 g,G,250.000,sim,,censado 10/11: 27
+7896224807098,cafe-torrado-moido-250g,Kimimo,tradicional empacotado 250 g,G,250.000,nao,fora do corte,a coletar
+7896224814126,cafe-torrado-moido-250g,Santa Clara,clássico vácuo 250 g,G,250.000,sim,,censado 10/11: 24
+7896045109067,cafe-torrado-moido-250g,Santa Clara,extra forte vácuo 250 g,G,250.000,nao,fora do corte,a coletar
+7896045109678,cafe-torrado-moido-250g,Santa Clara,linha não identificada,,,nao,fora do corte,CONFIRMAR tamanho e linha no censo
+7896089012637,cafe-torrado-moido-250g,Pilão,tradicional vácuo 250 g,G,250.000,nao,fora do corte,a coletar
+7896089016291,cafe-torrado-moido-250g,Pilão,extra forte vácuo 250 g,G,250.000,nao,fora do corte,a coletar
+7896089011982,cafe-torrado-moido-250g,Pilão,tradicional empacotado 250 g,G,250.000,nao,fora do corte,a coletar
+7896005800362,cafe-torrado-moido-250g,3 Corações,tradicional vácuo 250 g,G,250.000,nao,fora do corte,a coletar
+7896045101665,cafe-torrado-moido-250g,3 Corações,gourmet Sul de Minas 250 g,G,250.000,nao,fora do corte,a coletar
+7896045101658,cafe-torrado-moido-250g,3 Corações,gourmet Cerrado Mineiro 250 g,G,250.000,nao,fora do corte,a coletar
+7896045106851,cafe-torrado-moido-250g,3 Corações,gourmet,,,nao,fora do corte,CONFIRMAR tamanho e linha no censo
+7896035733319,cafe-torrado-moido-250g,Bom Jesus,tradicional vácuo 250 g,G,250.000,sim,,censado 10/11: 20
+7896012300213,arroz-parboilizado-tipo1ou2-1kg,Emoções,parboilizado tipo 2 1 kg,KG,1.000,sim,,censado 10/11: 33
+7893500020615,arroz-parboilizado-tipo1ou2-1kg,Tio Mingote,parboilizado tipo 2 1 kg,KG,1.000,sim,,censado 10/11: 34
+7896047200458,arroz-parboilizado-tipo1ou2-1kg,Coradini,parboilizado tipo 2 1 kg,KG,1.000,sim,,censado 10/11: 2
+7896116900746,arroz-parboilizado-tipo1ou2-1kg,Kicaldo,parboilizado tipo 1 1 kg,KG,1.000,sim,,censado 10/11: 13
+7898957925254,arroz-parboilizado-tipo1ou2-1kg,Super Ouro,parboilizado 1 kg,KG,1.000,sim,,censado 10/11: 0 (nenhum resultado)
+7896006714019,arroz-parboilizado-tipo1ou2-1kg,Pop,parboilizado tipo 2 1 kg,KG,1.000,sim,,censado 10/11: 10
+7891107101621,oleo-soja-900ml,Soya,soja PET 900 mL,ML,900.000,sim,,censado 10/11: 51
+7896036090244,oleo-soja-900ml,Liza,soja PET 900 mL,ML,900.000,sim,,censado 10/11: 15
+7896248100816,oleo-soja-900ml,Siol,soja PET 500 mL,ML,500.000,nao,500 mL - fora da classe de 900 mL,censado 10/11: 28 - VOLUME 500 mL - fora da classe
+7897318507016,manteiga-com-sal-200g,Da Vaca,pote 200 g com sal,G,200.000,sim,,censado 10/11: 62
+7898133620553,manteiga-com-sal-200g,Tourinho,pote 200 g com sal,G,200.000,sim,,censado 10/11: 10
+7898403780055,manteiga-com-sal-200g,Betânia,pote 200 g com sal,G,200.000,sim,,censado 10/11: 4
+7896877300434,manteiga-com-sal-200g,Veneza,pote 200 g com sal,G,200.000,sim,,censado 10/11: 8
+7897339800035,manteiga-com-sal-200g,Mais Vida,pote 200 g com sal,G,200.000,sim,,censado 10/11: 2
+7896331100051,manteiga-com-sal-200g,Aviação,lata 200 g com sal,G,200.000,nao,patamar de preco distinto (ADR-014) - lata R$ 19.50 a 24.88,censado 10/11: 4
+7896331100310,manteiga-com-sal-200g,Aviação,pote sem gramatura na descrição,,,nao,marca ja coberta pela lata,CONFIRMAR tamanho no censo
+7898387120083,manteiga-com-sal-200g,Nativ,sem gramatura na descrição; R$ 21.98 sugere 500 g,G,500.000,nao,fora do corte se for 500 g,CONFIRMAR tamanho no censo
+7896116900029,feijao-carioca-tipo1-1kg,Kicaldo,carioca tipo 1 1 kg,KG,1.000,sim,,censado 10/11: 39
+7898257600059,feijao-carioca-tipo1-1kg,Manolinho,carioca tipo 1 1 kg,KG,1.000,sim,,censado 10/11: 17
+7898963108399,feijao-carioca-tipo1-1kg,Ekobom,carioca 1 kg; tipo não declarado,KG,1.000,nao,sem ganho de cobertura - marca propria do Atakarejo (Achado 71),censado 10/11: 3
+7897051900501,feijao-carioca-tipo1-1kg,Dular,carioca tipo 1 1 kg,KG,1.000,sim,,censado 10/11: 7
+7898901621102,feijao-carioca-tipo1-1kg,Milenium,carioca tipo 1 1 kg,KG,1.000,sim,,censado 10/11: 7
+761062301077,feijao-carioca-tipo1-1kg,Duvalle,carioca 1 kg; GTIN de 12 dígitos; tipo não declarado,KG,1.000,nao,fora do corte,a coletar
+7897051900266,feijao-carioca-tipo1-1kg,Tio Neco,carioca 1 kg; tipo não declarado,KG,1.000,nao,fora do corte,a coletar
+7898257600103,feijao-carioca-tipo1-1kg,Toda Vida,carioca 1 kg; tipo não declarado,KG,1.000,nao,fora do corte,a coletar
+7898026490430,feijao-carioca-tipo1-1kg,Da Fazenda,carioca 1 kg; tipo não declarado,KG,1.000,nao,fora do corte,a coletar
+7898901621010,feijao-carioca-tipo1-1kg,Rio Imperial,carioca 1 kg; descrição termina em TP truncado,KG,1.000,nao,fora do corte,CONFIRMAR tipo no censo
+749355838356,feijao-carioca-tipo1-1kg,Boa Safra,carioca 1 kg; GTIN de 12 dígitos; tipo não declarado,KG,1.000,nao,fora do corte,a coletar
+7896116910202,feijao-carioca-tipo1-1kg,Bulnez,carioca sem gramatura na descrição,,,nao,fora do corte,CONFIRMAR tamanho no censo
+7898920795051,feijao-carioca-tipo1-1kg,Vida,carioca sem gramatura na descrição,,,nao,fora do corte,CONFIRMAR tamanho no censo
+7897261800011,acucar-cristal-1kg,Caeté,cristal 1 kg,KG,1.000,sim,,censado 10/11: 46
+7898060250014,acucar-cristal-1kg,Agrovale,cristal 1 kg,KG,1.000,sim,,censado 10/11: 16
+7898935435027,acucar-cristal-1kg,Bella,cristal 1 kg,KG,1.000,sim,,censado 10/11: 9
+7896116910226,acucar-cristal-1kg,Kicaldo,cristal 1 kg,KG,1.000,sim,,censado 10/11: 6
+7890232726754,acucar-cristal-1kg,Arco Verde,cristal 1 kg,KG,1.000,sim,,censado 10/11: 30
+7898963108993,acucar-cristal-1kg,Ekobom,cristal 1 kg,KG,1.000,nao,sem ganho de cobertura - marca propria do Atakarejo (Achado 71),censado 10/11: 3
+7898060250038,acucar-cristal-1kg,Agrovale,cristal 1 kg - SEGUNDO GTIN da mesma marca e tamanho,KG,1.000,nao,codigo de fardo FD30 no Sendas e sem ganho de cobertura,censado 10/11: 3
+7898935435683,acucar-cristal-1kg,Doce Bahia,cristal 1 kg,KG,1.000,nao,fora do corte,a coletar
+7898920795228,acucar-cristal-1kg,Cheef,cristal 1 kg (descrição diz 1IK),KG,1.000,nao,fora do corte,a coletar
+7898051680011,acucar-cristal-1kg,Itajá,cristal 1 kg,KG,1.000,nao,fora do corte,a coletar
+7898968872011,acucar-cristal-1kg,Vale Bahia,cristal sem gramatura na descrição,,,nao,fora do corte,CONFIRMAR tamanho no censo
+7898180950870,farinha-mandioca-1kg,Artesanal Primeira,mandioca branca 1 kg,KG,1.000,sim,,a coletar
+7898180950160,farinha-mandioca-1kg,Amarradinha Carrinho,mandioca 1 kg,KG,1.000,sim,,coletado 22/09
+7898967859013,farinha-mandioca-1kg,Especial,mandioca branca 1 kg,KG,1.000,sim,,a coletar
+619205335802,farinha-mandioca-1kg,(marca não identificada),mandioca torrada 1 kg; GTIN de 12 dígitos; descrições incompatíveis,KG,1.000,sim,,CONFIRMAR marca e tipo no censo
+749355838349,farinha-mandioca-1kg,Artesanal,mandioca 1 kg,KG,1.000,sim,,coletado 22/09
+7898930400648,farinha-mandioca-1kg,Copioba Amarradinha,mandioca copioba especial 1 kg,KG,1.000,nao,fora do corte,a coletar
+7898180950153,farinha-mandioca-1kg,Sabor da Bahia,mandioca branca 1 kg; mesmo emitente do 950870/950160,KG,1.000,nao,fora do corte,a coletar
+7898180950566,farinha-mandioca-1kg,Carrinho,mandioca 1 kg; descrições incompatíveis (CARRINHO vs MAND ESPECIAL BCA),KG,1.000,nao,fora do corte,CONFIRMAR no censo
+7898031690054,farinha-mandioca-1kg,Arco Verde,mandioca branca 1 kg,KG,1.000,nao,fora do corte,a coletar
+7898530761859,farinha-mandioca-1kg,Da Feira,mandioca copioba branca,,,nao,fora do corte,a coletar
+7898967859020,farinha-mandioca-1kg,Especial,mandioca AMARELA 1 kg,KG,1.000,nao,cor diferente da classe,a coletar
+7898916011066,farinha-mandioca-1kg,Torradinha,mandioca torrada branca,,,nao,fora do corte,a coletar
+606529425128,farinha-mandioca-1kg,Do Vinni,mandioca 1 kg; GTIN de 12 dígitos,KG,1.000,nao,fora do corte,a coletar
+619205425626,farinha-mandioca-1kg,Super Torradinha,mandioca torrada 1 kg; GTIN de 12 dígitos,KG,1.000,nao,fora do corte,a coletar
+735598421004,farinha-mandioca-1kg,Copioba Galego,mandioca copioba; GTIN de 12 dígitos; unidade por kg,,,nao,fora do corte,a coletar
+7898930400396,farinha-mandioca-1kg,Sucupira,mandioca 1 kg; R$ 12.75 acima da faixa,KG,1.000,nao,fora do corte,a coletar
+7899930800209,farinha-mandioca-1kg,Agrossossego,mandioca; R$ 11.80 acima da faixa,,,nao,fora do corte,a coletar
+7898996227005,farinha-mandioca-1kg,Da Feira?,descrição truncada MA A FEIR B,,,nao,fora do corte,CONFIRMAR no censo
+7896005202074,farinha-trigo-tipo1-1kg,Dona Benta,tradicional tipo 1 1 kg,KG,1.000,sim,,censado 10/11: 40
+7896090082056,farinha-trigo-tipo1-1kg,Finna,tradicional papel 1 kg,KG,1.000,sim,,censado 10/11: 30
+7896090082063,farinha-trigo-tipo1-1kg,Finna,tradicional plastico 1 kg,KG,1.000,sim,,censado 10/11: 24
+7898617581943,farinha-trigo-tipo1-1kg,Tia Mara,tradicional 1 kg,KG,1.000,sim,,censado 10/11: 9
+7896248501422,farinha-trigo-tipo1-1kg,Dona Maria,sem fermento plastico 1 kg,KG,1.000,sim,,censado 10/11: 7
+7896005276723,farinha-trigo-tipo1-1kg,Brandini,tradicional tipo 1 1 kg,KG,1.000,sim,,censado 10/11: 8
+7896090590100,farinha-trigo-tipo1-1kg,Finna,vitaminada 1 kg,KG,1.000,sim,,censado 10/11: 2
+7896248500012,farinha-trigo-tipo1-1kg,Dona Maria,papel 1 kg,KG,1.000,sim,,censado 10/11: 1
+7891080007682,farinha-trigo-tipo1-1kg,Farina,1 kg,KG,1.000,sim,,censado 10/11: 2
+7893000005969,coxa-frango-congelada-1kg,Sadia,IQF zip 1 kg,KG,1.000,sim,,censado 10/11: 23
+7894904015221,coxa-frango-congelada-1kg,Seara,bandeja 1 kg,KG,1.000,sim,,censado 10/11: 17
+7893000436800,coxa-frango-congelada-1kg,Sadia,bandeja 1 kg,KG,1.000,sim,,censado 10/11: 13
+7894904197729,coxa-frango-congelada-1kg,Seara,IQF pacote 1 kg,KG,1.000,sim,,censado 10/11: 22
+7898223660483,coxa-frango-congelada-1kg,Avigro,bandeja com osso 1 kg,KG,1.000,sim,,censado 10/11: 4
+7898251410227,coxa-frango-congelada-1kg,Frango de Ouro,bandeja 1 kg,KG,1.000,sim,,censado 10/11: 1
+7898136975421,coxa-frango-congelada-1kg,Mauricea,IQF 1 kg,KG,1.000,sim,,censado 10/11: 10

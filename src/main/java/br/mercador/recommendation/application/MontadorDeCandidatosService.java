@@ -1,18 +1,18 @@
 package br.mercador.recommendation.application;
 
-import br.mercador.basket.domain.ItemDaLista;
 import br.mercador.merchant.persistence.MercadoProximo;
 import br.mercador.merchant.persistence.MercadoProximoReader;
 import br.mercador.pricing.persistence.PrecoVigenteReader;
 import br.mercador.recommendation.RecomendacaoProperties;
 import br.mercador.recommendation.domain.CandidatoMercado;
+import br.mercador.recommendation.domain.CatalogoDaConsulta;
 import br.mercador.recommendation.domain.DistanciaPort;
 import br.mercador.recommendation.domain.MontadorDeCandidato;
+import br.mercador.recommendation.domain.OfertaLocal;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
-import java.math.BigDecimal;
 import java.util.List;
 import java.util.Map;
 
@@ -63,12 +63,17 @@ public class MontadorDeCandidatosService {
         }
 
         List<String> cnpjs = proximos.stream().map(MercadoProximo::cnpj).toList();
-        List<Long> gtins = pedido.itens().stream().map(ItemDaLista::gtin).distinct().toList();
 
         // 2. precos vigentes e medianas, em duas consultas
-        Map<String, Map<Long, BigDecimal>> precosPorMercado =
-                precos.porMercado(gtins, cnpjs, config.idadeMaximaHoras());
-        Map<Long, BigDecimal> medianas = precos.medianasRegionais(gtins);
+        //
+        // Aqui esta a unica diferenca entre o modo SKU e o modo classe: o
+        // leitor resolve o conjunto aceito de cada item na marca mais barata
+        // disponivel em cada mercado, e devolve UMA oferta por item. O montador
+        // recebe sempre a mesma forma (ADR-013 4).
+        Map<String, Map<String, OfertaLocal>> ofertasPorMercado =
+                precos.ofertasPorMercado(pedido.itens(), cnpjs, config.idadeMaximaHoras());
+        CatalogoDaConsulta catalogo = new CatalogoDaConsulta(
+                precos.medianasPorItem(pedido.itens()), pedido.rotulos());
 
         // 3. distancias em lote (ADR-009, fase 2 quando o OSRM estiver ligado)
         Map<String, Double> porCnpj = distancias.distanciasKm(
@@ -84,8 +89,8 @@ public class MontadorDeCandidatosService {
                         mercado.bairro(),
                         distanciaDe(mercado, porCnpj),
                         pedido.itens(),
-                        precosPorMercado.getOrDefault(mercado.cnpj(), Map.of()),
-                        medianas))
+                        ofertasPorMercado.getOrDefault(mercado.cnpj(), Map.of()),
+                        catalogo))
                 .toList();
     }
 

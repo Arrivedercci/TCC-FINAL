@@ -1,0 +1,11 @@
+# Perfil de conveniencia: aponta a carga para o censo por GTIN de 10/11/2026.
+# Mesmo motivo do perfil `carga-censo` (30/09): evitar que a carga suba a base
+# padrao em silencio quando os argumentos de linha de comando nao chegam.
+#
+#   mvn spring-boot:run -Dspring-boot.run.profiles=carga,carga-censo-nov
+#
+# No IntelliJ: em "Active profiles", escrever  carga,carga-censo-nov
+mercador:
+  carga:
+    arquivo: seed/observacoes-censo-10nov.csv
+    fonte: censo-manual-gtin-10nov

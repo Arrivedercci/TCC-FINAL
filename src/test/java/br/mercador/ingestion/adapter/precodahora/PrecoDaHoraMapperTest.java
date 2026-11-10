@@ -120,6 +120,9 @@ class PrecoDaHoraMapperTest {
         // Embalagem de consumo vista no censo de 30/09: pote e frasco.
         assertThat(PrecoDaHoraMapper.normalizarUnidade("PT")).isEqualTo("UN");
         assertThat(PrecoDaHoraMapper.normalizarUnidade("FRC9")).isEqualTo("UN");
+        // Censo de 10/11: bandeja (BDJ9 no Atacadao) e PACOTE.
+        assertThat(PrecoDaHoraMapper.normalizarUnidade("BDJ9")).isEqualTo("UN");
+        assertThat(PrecoDaHoraMapper.normalizarUnidade("PACOTE")).isEqualTo("UN");
         // Atacado continua distinguivel: CX e FD nao viram UN.
         assertThat(PrecoDaHoraMapper.normalizarUnidade("CX")).isEqualTo("CX");
         assertThat(PrecoDaHoraMapper.normalizarUnidade("FD")).isEqualTo("FD");

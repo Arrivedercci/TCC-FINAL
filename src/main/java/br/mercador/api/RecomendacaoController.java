@@ -1,6 +1,7 @@
 package br.mercador.api;
 
-import br.mercador.basket.domain.ItemDaLista;
+import br.mercador.basket.application.ItemSolicitado;
+import br.mercador.basket.application.ResolvedorDeItens;
 import br.mercador.recommendation.application.PedidoDeRecomendacao;
 import br.mercador.recommendation.application.RecomendacaoService;
 import br.mercador.recommendation.domain.Pesos;
@@ -11,16 +12,16 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-import java.util.List;
-
 @RestController
 @RequestMapping("/api/recomendacoes")
 public class RecomendacaoController {
 
     private final RecomendacaoService servico;
+    private final ResolvedorDeItens resolvedor;
 
-    public RecomendacaoController(RecomendacaoService servico) {
+    public RecomendacaoController(RecomendacaoService servico, ResolvedorDeItens resolvedor) {
         this.servico = servico;
+        this.resolvedor = resolvedor;
     }
 
     /**
@@ -35,9 +36,14 @@ public class RecomendacaoController {
      */
     @PostMapping
     public ResponseEntity<RecomendacaoResponse> recomendar(@Valid @RequestBody RecomendacaoRequest requisicao) {
-        List<ItemDaLista> itens = requisicao.itens().stream()
-                .map(i -> new ItemDaLista(i.gtin(), i.quantidade()))
-                .toList();
+        // O resolvedor expande classe em conjunto aceito e recusa GTIN que nao
+        // pertence a classe pedida — 400, nunca ignorado em silencio
+        // (ADR-013 5). Um item que so traz 'gtin' atravessa isso inalterado.
+        ResolvedorDeItens.ListaResolvida resolvida = resolvedor.resolver(
+                requisicao.itens().stream()
+                        .map(i -> new ItemSolicitado(
+                                i.gtin(), i.classe(), i.gtinsAceitos(), i.quantidade()))
+                        .toList());
 
         Pesos pesos = requisicao.pesos() == null ? null : new Pesos(
                 requisicao.pesos().preco(),
@@ -45,12 +51,13 @@ public class RecomendacaoController {
                 requisicao.pesos().completude());
 
         var pedido = new PedidoDeRecomendacao(
-                itens,
+                resolvida.itens(),
                 requisicao.latitude(),
                 requisicao.longitude(),
                 requisicao.raioKm(),
                 requisicao.municipioIbge(),
-                pesos);
+                pesos,
+                resolvida.rotulos());
 
         return ResponseEntity.ok(RecomendacaoResponse.de(servico.recomendar(pedido)));
     }

@@ -48,6 +48,11 @@ import java.util.List;
  *   --mercador.carga.arquivo=seed/observacoes-censo-30set.csv \
  *   --mercador.carga.fonte=censo-manual-gtin-30set
  * </pre>
+ *
+ * <p>O censo por GTIN de 10/11 segue o mesmo modelo, com chave
+ * {@code censo10nov-<gtin>-<cnpj>} e fonte {@code censo-manual-gtin-10nov}.
+ * Cada censo tem um perfil de conveniencia que fixa arquivo e fonte:
+ * {@code carga,carga-censo} (30/09) e {@code carga,carga-censo-nov} (10/11).
  */
 @Component
 @Profile("carga")
@@ -60,26 +65,40 @@ public class CargaDaBaseReal implements CommandLineRunner {
 
     private final IngestaoRepository ingestao;
     private final ProjecoesService projecoes;
+    private final CargaDeClasses classes;
     private final String arquivo;
     private final String fonte;
 
     public CargaDaBaseReal(IngestaoRepository ingestao,
                            ProjecoesService projecoes,
+                           CargaDeClasses classes,
                            @Value("${mercador.carga.arquivo:seed/observacoes-3km.csv}") String arquivo,
                            @Value("${mercador.carga.fonte:coleta-manual-gtin-3km}") String fonte) {
         this.ingestao = ingestao;
         this.projecoes = projecoes;
+        this.classes = classes;
         this.arquivo = arquivo;
         this.fonte = fonte;
     }
 
     @Override
     public void run(String... args) throws IOException {
+        // As duas planilhas de classe sao lidas e validadas ANTES de tudo: se um
+        // slug nao existir ou um numero nao converter, a carga morre aqui, sem
+        // ter escrito observacao nenhuma (ADR-013 6).
+        CargaDeClasses.Catalogo catalogo = classes.ler();
+        classes.gravarClasses(catalogo);
+
         List<ObservacaoBruta> observacoes = ler();
         long mercados = observacoes.stream().map(ObservacaoBruta::cnpj).distinct().count();
         long produtos = observacoes.stream().map(ObservacaoBruta::gtin).distinct().count();
 
         int gravadas = ingestao.gravar(observacoes, fonte);
+
+        // O mapeamento e UPDATE em produto, logo depende das observacoes. E e
+        // aqui que o invariante de substituibilidade e conferido: se a view
+        // classe_inconsistente nao estiver vazia, a carga falha.
+        classes.aplicarMapeamento(catalogo);
 
         // Sem isto a carga termina e a recomendacao continua vendo um banco
         // vazio: ela le de preco_vigente, que e view materializada.

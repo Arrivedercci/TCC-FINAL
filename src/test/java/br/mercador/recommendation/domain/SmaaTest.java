@@ -47,8 +47,24 @@ class SmaaTest {
     }
 
     @Test
-    @DisplayName("sementes diferentes dão números próximos, não iguais")
-    void sementeDiferente() {
+    @DisplayName("a semente é de fato usada: sementes diferentes, sequências diferentes")
+    void sementeEUsada() {
+        Pesos deUma = Smaa.sortearNoSimplex(new Random(1));
+        Pesos deOutra = Smaa.sortearNoSimplex(new Random(2));
+
+        // Comparar o PRIMEIRO sorteio de cada semente, e nao o b1 de uma
+        // rodada inteira. A versao anterior deste teste afirmava
+        // `b1(semente 1) != b1(semente 2)` sobre 20 mil amostras — e isso e
+        // FLAKY: o b1 e k/20000, e dois sorteios independentes caem no mesmo k
+        // com probabilidade da ordem de 0,4%, ou seja, uma falha a cada ~250
+        // execucoes, por motivo nenhum. Esta versao e deterministica e afirma
+        // a mesma coisa.
+        assertThat(deUma).isNotEqualTo(deOutra);
+    }
+
+    @Test
+    @DisplayName("sementes diferentes convergem para o mesmo b1")
+    void sementesDiferentesConvergem() {
         List<CandidatoMercado> candidatos = List.of(
                 mercado("A", 80, 0.5, 1.0),
                 mercado("B", 70, 2.5, 0.9));
@@ -56,10 +72,10 @@ class SmaaTest {
         double umA = b1De(new Smaa(1, 20_000).analisar(candidatos, MOTOR), "A");
         double outroA = b1De(new Smaa(2, 20_000).analisar(candidatos, MOTOR), "A");
 
-        // Proximos porque sao 20 mil amostras do mesmo espaco; diferentes
-        // porque o metodo e estocastico. Se fossem IGUAIS, a semente nao
-        // estaria sendo usada.
-        assertThat(umA).isNotEqualTo(outroA);
+        // 20 mil amostras do mesmo espaco: o erro padrao de uma proporcao e
+        // ~0,0035, logo a diferenca de duas e ~0,005. A folga de 0,02 e quatro
+        // erros padrao — aperta-la mais reintroduziria a flakiness que o teste
+        // acima acabou de tirar.
         assertThat(Math.abs(umA - outroA)).isLessThan(0.02);
     }
 
@@ -89,8 +105,7 @@ class SmaaTest {
                 mercado("RUIM", 90, 2.5, 0.6));
 
         var resultado = new Smaa(13, 5_000).analisar(candidatos, MOTOR);
-        var ruim = resultado.porMercado().stream()
-                .filter(a -> a.cnpj().equals("RUIM")).findFirst().orElseThrow();
+        var ruim = aceitabilidadeDe(resultado, "RUIM");
 
         assertThat(ruim.vitorias()).isZero();
         assertThat(ruim.b1()).isZero();
@@ -110,10 +125,8 @@ class SmaaTest {
                 mercado("PERTO", 95, 0.1, 0.9));
 
         var resultado = new Smaa(99, 20_000).analisar(candidatos, MOTOR);
-        var barato = resultado.porMercado().stream()
-                .filter(a -> a.cnpj().equals("BARATO")).findFirst().orElseThrow();
-        var perto = resultado.porMercado().stream()
-                .filter(a -> a.cnpj().equals("PERTO")).findFirst().orElseThrow();
+        var barato = aceitabilidadeDe(resultado, "BARATO");
+        var perto = aceitabilidadeDe(resultado, "PERTO");
 
         // E a leitura que o SMAA oferece e que nenhum vetor unico oferece:
         // QUEM escolheria cada mercado.
@@ -192,6 +205,26 @@ class SmaaTest {
         assertThatThrownBy(() -> new Smaa(1, 100).analisar(candidatos, motorComPiso))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("piso de completude");
+    }
+
+    /**
+     * O b1 de um mercado pelo CNPJ.
+     *
+     * <p>Lanca AssertionError e nao devolve zero quando o mercado nao esta no
+     * resultado: zero e um valor legitimo de b1 — significa "nunca vence" — e
+     * devolve-lo para um mercado AUSENTE faria o teste passar por engano.
+     */
+    private static double b1De(Smaa.ResultadoSmaa resultado, String cnpj) {
+        return aceitabilidadeDe(resultado, cnpj).b1();
+    }
+
+    private static Smaa.Aceitabilidade aceitabilidadeDe(
+            Smaa.ResultadoSmaa resultado, String cnpj) {
+        return resultado.porMercado().stream()
+                .filter(a -> a.cnpj().equals(cnpj))
+                .findFirst()
+                .orElseThrow(() -> new AssertionError(
+                        "mercado ausente no resultado do SMAA: " + cnpj));
     }
 
     @Test

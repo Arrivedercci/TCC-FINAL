@@ -1,0 +1,13 @@
+parametro,valor
+bracos,seed/experimento-conjunto-aceito-10nov.csv
+latitude,-12.9666632
+longitude,-38.4373196
+raio-km,3.000
+completude-minima,0.0000
+percentil-corte,0.9500
+max-candidatos,500
+municipio-ibge,2927408
+idade-maxima-horas,2160.0
+peso-preco,0.244444
+peso-distancia,0.111111
+peso-completude,0.644444

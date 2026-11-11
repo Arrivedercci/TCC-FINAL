@@ -1,0 +1,4 @@
+braco,n_mercados,cesta_completa,completude_media,acima_do_piso,kendall_tau_b_vs_sku,mercados_comuns,top6_saem,top6_trocam_posicao
+sku,130,3,0.3607,38,1.0000,38,0,0
+classe2,130,10,0.4444,48,0.5789,38,2,6
+cheia,130,22,0.4846,54,0.5505,38,3,6

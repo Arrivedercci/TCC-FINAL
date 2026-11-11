@@ -28,8 +28,11 @@ public class ClasseController {
     }
 
     /**
-     * @param termo filtro por rotulo ou slug. Ausente devolve todas: sao oito
-     *              classes, e paginar oito linhas seria cerimonia sem ganho.
+     * @param termo filtro por rotulo ou slug. Ausente devolve todas as classes
+     *              que tem ao menos uma marca com preco na base — sao dez no
+     *              catalogo, e paginar dez linhas seria cerimonia sem ganho.
+     *              Classe sem membro fica fora: ver
+     *              {@link CatalogoReader#buscar(String)}.
      */
     @GetMapping
     public ResponseEntity<List<ClasseResponse>> listar(

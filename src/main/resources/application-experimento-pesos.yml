@@ -1,0 +1,31 @@
+# Experimento dos quatro bracos de PONDERACAO (pesos-metodologia.md 8).
+#
+# Consome o ranking.csv do experimento de classe, que tem de rodar ANTES:
+#
+#   mvn spring-boot:run -Dspring-boot.run.profiles=carga,carga-censo-nov
+#   mvn spring-boot:run -Dspring-boot.run.profiles=experimento
+#   mvn spring-boot:run -Dspring-boot.run.profiles=experimento-pesos
+#
+# Para passar override, use -Dspring-boot.run.arguments="--chave=valor" e NAO
+# -Dchave=valor na linha do mvn: o spring-boot:run bifurca outra JVM e a
+# propriedade do Maven nao chega na aplicacao. Esse erro ja custou uma rodada.
+#
+# O braco de substituicao e 'cheia' por DECISAO de 10/11/2026, tomada antes
+# deste codigo existir (pesos-metodologia.md 8.1): e o modo que o app entrega, e
+# e onde o CRITIC exerce o termo de conflito. Para a sensibilidade:
+#
+#   -Dspring-boot.run.arguments="--mercador.experimento-pesos.braco=sku \
+#     --mercador.experimento-pesos.saida=resultados/experimento-pesos-sku"
+mercador:
+  experimento-pesos:
+    entrada: resultados/experimento-classe-10nov/ranking.csv
+    braco: cheia
+    saida: resultados/experimento-pesos
+    # A semente vai para o artefato. Sem ela o SMAA nao e reproduzivel.
+    semente: 20261110
+    amostras: 100000
+    # 1.0 = sem aparo de outliers, e e o padrao DE PROPOSITO: se o peso
+    # objetivo dependesse do percentil de aparo, ele nao estaria sendo extraido
+    # do dado e sim de uma escolha de configuracao, o que derruba o argumento da
+    # familia inteira. Medido: CRITIC da preco 0,210 sem aparo e 0,225 com p95.
+    percentil-dos-pesos: 1.0

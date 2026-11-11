@@ -69,6 +69,16 @@ public class CatalogoReader {
         this.jdbc = jdbc;
     }
 
+    /**
+     * Uma classe por slug, INCLUSIVE sem membro.
+     *
+     * <p>Ao contrario de {@link #buscar(String)}, aqui a classe vazia volta de
+     * proposito: quem chama e o {@code ResolvedorDeItens}, e a mensagem de erro
+     * dele distingue "a classe X nao tem nenhum membro com preco na base" de
+     * "classe desconhecida: X". Sao erros diferentes — um e lacuna de dado, o
+     * outro e slug errado — e colapsar os dois num 400 generico tiraria do
+     * cliente a unica informacao que diz qual deles aconteceu.
+     */
     public Map<String, ClasseDoCatalogo> porSlugs(Collection<String> slugs) {
         if (slugs.isEmpty()) {
             return Map.of();
@@ -84,12 +94,32 @@ public class CatalogoReader {
     }
 
     /**
-     * Classes cujo rotulo ou slug contem o termo. Termo vazio devolve todas.
+     * Classes cujo rotulo ou slug contem o termo, EXCETO as sem membro.
+     * Termo vazio devolve todas as que tem membro.
      *
      * <p>{@code ILIKE} e nao similaridade de trigrama, ao contrario da busca de
-     * produtos: sao oito classes, nao as 404 descricoes do censo, e a
+     * produtos: sao dez classes, nao as 404 descricoes do censo, e a
      * similaridade existe para resolver erro de digitacao num espaco grande. Em
-     * oito linhas ela so adicionaria falso positivo.
+     * dez linhas ela so adicionaria falso positivo.
+     *
+     * <h2>Classe sem membro nao entra (classe-de-produto.md 7.1)</h2>
+     *
+     * <p>O {@code LEFT JOIN} abaixo traz a classe mesmo sem produto apontando
+     * para ela, e e preciso que traga: a consulta e a mesma de
+     * {@link #porSlugs}. Mas oferecer ao app uma classe de zero marcas e
+     * oferecer uma escolha que SO pode dar 400, porque o dominio recusa
+     * conjunto aceito vazio. O argumento e o mesmo de
+     * {@link ClasseDoCatalogo} um nivel acima: oferecer uma marca sem preco em
+     * lugar nenhum seria oferecer uma escolha que nao muda nada.
+     *
+     * <p>Acontece de verdade: {@code farinha-mandioca-1kg} saiu da cesta no
+     * censo de 10/11 e nenhum dos seus 5 GTINs tem observacao, logo nenhum
+     * recebeu {@code classe_id}.
+     *
+     * <p>Filtrado em Java e nao no SQL para a consulta continuar sendo UMA, a
+     * mesma dos dois metodos. Um {@code HAVING count(p.gtin) > 0} exigiria
+     * agrupar, e entao {@code porSlugs} precisaria de SQL proprio so para NAO
+     * filtrar — duas consultas para manter divergentes.
      */
     public List<ClasseDoCatalogo> buscar(String termo) {
         boolean semTermo = termo == null || termo.isBlank();
@@ -97,7 +127,10 @@ public class CatalogoReader {
                 SELECT_CLASSES.formatted(semTermo ? ""
                         : "WHERE c.rotulo ILIKE :termo OR c.slug ILIKE :termo"),
                 new MapSqlParameterSource("termo",
-                        semTermo ? null : "%" + termo.trim() + "%"));
+                        semTermo ? null : "%" + termo.trim() + "%"))
+                .stream()
+                .filter(classe -> !classe.membros().isEmpty())
+                .toList();
     }
 
     private List<ClasseDoCatalogo> consultar(String sql, MapSqlParameterSource parametros) {

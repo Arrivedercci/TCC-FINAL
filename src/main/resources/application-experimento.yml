@@ -1,0 +1,26 @@
+# Experimento da ADR-013 9 — SKU x classe.
+#
+# Carregado automaticamente pelo perfil `experimento`, que e o mesmo que ativa o
+# runner. Entao estes sao os valores do experimento CANONICO do trabalho, e nao
+# ha como rodar o runner sem eles.
+#
+# A base canonica e o censo de 10/11/2026: 1027 observacoes, 130 lojas, 9
+# classes na cesta. O censo de 30/09 foi DESCARTADO como base de resultado em
+# 10/11 — ele continua carregavel e o perfil `experimento-30set` continua
+# rodando sobre ele, mas o numero que vai para a monografia e o de 10/11.
+#
+#   docker compose down -v && docker compose up -d
+#   mvn spring-boot:run -Dspring-boot.run.profiles=carga,carga-censo-nov
+#   mvn spring-boot:run -Dspring-boot.run.profiles=experimento
+mercador:
+  experimento:
+    bracos: seed/experimento-conjunto-aceito-10nov.csv
+    # Centro do recorte de 10/11 (o do proprio portal).
+    latitude: -12.9666632
+    longitude: -38.4373196
+    raio-km: 3.0
+    saida: resultados/experimento-classe-10nov
+  recomendacao:
+    # A base tem 130 mercados; o teto de producao (50) recortaria a regiao e os
+    # tres bracos sairiam de uma amostra dos mais proximos, nao da regiao.
+    max-candidatos: 500

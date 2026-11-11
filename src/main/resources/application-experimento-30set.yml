@@ -1,0 +1,32 @@
+# Experimento da ADR-013 9 sobre o censo de 30/09/2026 — HISTORICO.
+#
+# Esta base foi DESCARTADA como base de resultado em 10/11, quando o censo novo
+# ficou pronto com 9 classes e 130 lojas. O perfil continua aqui por duas
+# razoes, e nenhuma delas e citacao na monografia:
+#
+#   1. a comparacao entre as duas coletas esta em `censo-nov-planejamento.md`
+#      (96 lojas em ambas, 18 so em 30/09, 34 so em 10/11), e reproduzi-la pode
+#      exigir rodar este braco;
+#   2. a sensibilidade do achado a base e, ela mesma, informacao.
+#
+# ATENCAO ao prazo. `idade_horas` sai de `now()` no refresh da view
+# materializada, e `idade-maxima-horas` vale 2160 h (90 dias). A observacao mais
+# nova de 30/09 expira em 29/12/2026: depois disso nada passa o filtro, todo
+# mercado fica com completude zero, o piso de 0,5 corta todos e este
+# experimento escreve uma tabela de ZEROS sem erro nenhum. Rodar antes disso,
+# ou resolver a pendencia do ADR-005 (data-base de referencia fixa em vez de
+# `now()`).
+#
+#   docker compose down -v && docker compose up -d
+#   mvn spring-boot:run -Dspring-boot.run.profiles=carga,carga-censo
+#   mvn spring-boot:run -Dspring-boot.run.profiles=experimento,experimento-30set
+mercador:
+  experimento:
+    bracos: seed/experimento-conjunto-aceito.csv
+    # Centro do recorte de 30/09 (endereco da base, no Imbui).
+    latitude: -12.964803
+    longitude: -38.4369663
+    raio-km: 3.0
+    saida: resultados/experimento-classe-30set
+  recomendacao:
+    max-candidatos: 500

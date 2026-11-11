@@ -109,13 +109,13 @@ public class ExperimentoClasseVsSku implements CommandLineRunner {
             @Value("${mercador.experimento.aceitar-base-mista:false}") boolean aceitarBaseMista,
             // O centro a partir do qual os 3 km foram levantados (Imbui). Nao e
             // a localizacao de ninguem: e o endereco da propria base.
-            @Value("${mercador.experimento.latitude:-12.964803}") double latitude,
-            @Value("${mercador.experimento.longitude:-38.4369663}") double longitude,
+            @Value("${mercador.experimento.latitude:-12.9666632}") double latitude,
+            @Value("${mercador.experimento.longitude:-38.4373196}") double longitude,
             @Value("${mercador.experimento.raio-km:3.0}") double raioKm,
-            @Value("${mercador.experimento.saida:resultados/experimento-classe-30set}") String saida,
+            @Value("${mercador.experimento.saida:resultados/experimento-classe-10nov}") String saida,
             // Um arquivo de bracos por base: o conjunto aceito e congelado
             // sobre a populacao que ele descreve (30/09 ou 10/11).
-            @Value("${mercador.experimento.bracos:seed/experimento-conjunto-aceito.csv}")
+            @Value("${mercador.experimento.bracos:seed/experimento-conjunto-aceito-10nov.csv}")
             String arquivoBracos) {
         this.montador = montador;
         this.resolvedor = resolvedor;
@@ -142,6 +142,23 @@ public class ExperimentoClasseVsSku implements CommandLineRunner {
 
     @Override
     public void run(String... args) throws IOException {
+        // PRIMEIRA coisa que sai no log, e a razao e um erro que aconteceu: uma
+        // rodada de sensibilidade foi lancada com
+        // `-Dmercador.recomendacao.completude-minima=0.0` na linha do mvn, que
+        // define a propriedade na JVM DO MAVEN — e o spring-boot:run bifurca
+        // outra JVM, entao ela nunca chegou na aplicacao. O experimento rodou,
+        // escreveu artefatos e PARECIA resultado; so a conferencia dos numeros
+        // contra a rodada anterior revelou que nada havia mudado.
+        //
+        // A forma correta e `-Dspring-boot.run.arguments="--chave=valor"`. Mas a
+        // licao nao e a sintaxe: e que um runner que nao diz com que parametros
+        // rodou transforma override silenciosamente ignorado em resultado falso.
+        log.info("Configuracao efetiva: piso de completude {}, percentil de corte {}, "
+                        + "max-candidatos {}, raio {} km, centro {}/{}, bracos '{}'.",
+                num(config.completudeMinima(), 4), num(config.percentilCorte(), 4),
+                config.maxCandidatos(), num(raioKm, 2),
+                num(latitude, 7), num(longitude, 7), arquivoBracos);
+
         List<Fonte> fontes = exigirPopulacaoDeclarada();
         Map<String, Map<String, Set<Long>>> bracos = ajustarAoCatalogo(lerBracos());
         var motor = new WeightedScoring(config.percentilCorte(), config.completudeMinima());
@@ -372,9 +389,19 @@ public class ExperimentoClasseVsSku implements CommandLineRunner {
                         log.info("Braco '{}', classe '{}': GTIN {} sem observacao nesta base, "
                                 + "fica fora do conjunto aceito.", braco.getKey(), item.getKey(), gtin);
                     } else if (!item.getKey().equals(classeDoGtin.get(gtin))) {
-                        divergentes.add("%s: %d declarado em '%s', no catalogo esta em '%s'"
-                                .formatted(braco.getKey(), gtin, item.getKey(),
-                                        classeDoGtin.get(gtin)));
+                        // Duas situacoes diferentes, e o diagnostico muda com ela:
+                        // o GTIN pode estar NOUTRA classe (erro de arquivo de
+                        // bracos) ou em CLASSE NENHUMA (foi excluido do
+                        // catalogo, e o arquivo de bracos ficou para tras). A
+                        // segunda dizia "esta em 'null'", que nao e informacao.
+                        String onde = classeDoGtin.get(gtin);
+                        divergentes.add(onde == null
+                                ? "%s: %d declarado em '%s', mas esta SEM CLASSE no catalogo "
+                                        .formatted(braco.getKey(), gtin, item.getKey())
+                                        + "(excluido em produto-classe.csv) e tem observacao "
+                                        + "nesta base - atualize o arquivo de bracos"
+                                : "%s: %d declarado em '%s', no catalogo esta em '%s'"
+                                        .formatted(braco.getKey(), gtin, item.getKey(), onde));
                     } else {
                         mantidos.add(gtin);
                     }
@@ -434,6 +461,7 @@ public class ExperimentoClasseVsSku implements CommandLineRunner {
     private void escrever(List<Medida> medidas, Map<String, Map<String, Set<Long>>> bracos,
                           List<Fonte> fontes) throws IOException {
         Files.createDirectories(saida);
+        exigirDiretorioDaMesmaConfiguracao();
 
         // O artefato tem de dizer sobre QUAL populacao ele fala. Sem isto, dois
         // CSVs identicos na forma podem ser de bases diferentes.
@@ -481,6 +509,126 @@ public class ExperimentoClasseVsSku implements CommandLineRunner {
 
         Files.writeString(saida.resolve("tabela.md"),
                 cabecalho(fontes) + tabela(medidas), StandardCharsets.UTF_8);
+        Files.write(saida.resolve("configuracao.csv"), configuracaoEfetiva(),
+                StandardCharsets.UTF_8);
+    }
+
+    /**
+     * Os parametros que mudam o resultado, em ordem estavel.
+     *
+     * <p>Grava-se junto com os artefatos porque dois {@code bracos.csv} iguais
+     * na forma podem ter saido de configuracoes diferentes — e ai um deles e
+     * resultado e o outro e sensibilidade, sem nada no arquivo que diga qual.
+     * E a mesma razao do {@code populacao.csv}, um nivel acima: o artefato tem
+     * de dizer sobre o que ele fala.
+     */
+    private List<String> configuracaoEfetiva() {
+        var pesos = ElicitacaoDeReferencia.pesos();
+        List<String> linhas = new ArrayList<>();
+        linhas.add("parametro,valor");
+        linhas.add("bracos," + arquivoBracos);
+        linhas.add("latitude," + num(latitude, 7));
+        linhas.add("longitude," + num(longitude, 7));
+        linhas.add("raio-km," + num(raioKm, 3));
+        linhas.add("completude-minima," + num(config.completudeMinima(), 4));
+        linhas.add("percentil-corte," + num(config.percentilCorte(), 4));
+        linhas.add("max-candidatos," + config.maxCandidatos());
+        linhas.add("municipio-ibge," + config.municipioIbgePadrao());
+        linhas.add("idade-maxima-horas," + num(config.idadeMaximaHoras(), 1));
+        linhas.add("peso-preco," + num(pesos.preco(), 6));
+        linhas.add("peso-distancia," + num(pesos.distancia(), 6));
+        linhas.add("peso-completude," + num(pesos.completude(), 6));
+        return linhas;
+    }
+
+    /**
+     * Recusa escrever num diretorio que ja tem artefatos de OUTRA configuracao.
+     *
+     * <p>Sem isto, uma rodada de sensibilidade apaga a canonica: o diretorio de
+     * saida nao depende dos parametros, e {@code tabela.md} e o numero que vai
+     * para a monografia. Na vez em que o erro aconteceu os artefatos canonicos
+     * sobreviveram por acidente — justamente porque o override nao pegou e a
+     * configuracao foi a mesma.
+     *
+     * <p>Recusar em vez de renomear a saida automaticamente: nome derivado de
+     * parametro fica ilegivel com nove parametros, e esconde a decisao. Quem
+     * quer a segunda rodada diz onde ela vai.
+     */
+    private void exigirDiretorioDaMesmaConfiguracao() throws IOException {
+        Path arquivo = saida.resolve("configuracao.csv");
+        if (!Files.exists(arquivo)) {
+            // CASO DE TRANSICAO, e e o mais perigoso dos dois. Um diretorio com
+            // artefatos mas SEM configuracao.csv veio de uma versao do runner
+            // que nao registrava parametro nenhum — entao nao ha como saber se
+            // a rodada de agora e a mesma coisa ou outra. Recusar e a unica
+            // resposta honesta: o `tabela.md` que esta ali pode ser o numero da
+            // monografia, e a alternativa e sobrescreve-lo no escuro.
+            //
+            // Vale exatamente uma vez por diretorio: depois desta rodada o
+            // arquivo existe e a comparacao passa a ser por valor.
+            if (Files.exists(saida.resolve("bracos.csv"))) {
+                throw new IllegalStateException(
+                        ("O diretorio '%s' tem artefatos de uma versao anterior do runner, "
+                                + "que nao registrava a configuracao usada — nao da para "
+                                + "saber se eles sao desta mesma configuracao. Se eles forem "
+                                + "o resultado canonico, passe "
+                                + "--mercador.experimento.saida=<outro diretorio> para esta "
+                                + "rodada. Se puderem ser substituidos, apague o diretorio.")
+                                .formatted(saida.toAbsolutePath()));
+            }
+            return;
+        }
+        List<String> divergencias = divergencias(
+                Files.readAllLines(arquivo, StandardCharsets.UTF_8), configuracaoEfetiva());
+        if (divergencias.isEmpty()) {
+            return;
+        }
+        throw new IllegalStateException(
+                ("O diretorio '%s' tem artefatos de outra configuracao, e sobrescreve-los "
+                        + "apagaria o resultado anterior. Divergencias (antes -> agora): %s. "
+                        + "Passe --mercador.experimento.saida=<outro diretorio> para esta "
+                        + "rodada, ou apague o diretorio se ela deve substituir a anterior.")
+                        .formatted(saida.toAbsolutePath(), String.join("; ", divergencias)));
+    }
+
+    /**
+     * As linhas que mudaram entre duas configuracoes, como "chave: antes -> agora".
+     *
+     * <p>Estatico e sem IO para poder ser testado sem subir banco: e a parte que
+     * tem logica, e o resto e leitura de arquivo.
+     */
+    static List<String> divergencias(List<String> antes, List<String> agora) {
+        Map<String, String> mapaAntes = mapear(antes);
+        Map<String, String> mapaAgora = mapear(agora);
+        // `mudancas` e nao `saida`: a classe tem um campo `saida` que e o
+        // diretorio, e um local com o mesmo nome num metodo estatico so serve
+        // para o proximo leitor hesitar.
+        List<String> mudancas = new ArrayList<>();
+        Set<String> chaves = new LinkedHashSet<>(mapaAgora.keySet());
+        chaves.addAll(mapaAntes.keySet());
+        for (String chave : chaves) {
+            String a = mapaAntes.get(chave);
+            String b = mapaAgora.get(chave);
+            if (!java.util.Objects.equals(a, b)) {
+                mudancas.add("%s: %s -> %s".formatted(chave,
+                        a == null ? "(ausente)" : a, b == null ? "(ausente)" : b));
+            }
+        }
+        return mudancas;
+    }
+
+    private static Map<String, String> mapear(List<String> linhas) {
+        Map<String, String> mapa = new LinkedHashMap<>();
+        for (String linha : linhas) {
+            if (linha.isBlank() || linha.startsWith("parametro,")) {
+                continue;
+            }
+            int virgula = linha.indexOf(',');
+            if (virgula > 0) {
+                mapa.put(linha.substring(0, virgula), linha.substring(virgula + 1));
+            }
+        }
+        return mapa;
     }
 
     /** Diz de que coleta saiu a tabela, dentro da propria tabela. */
@@ -492,6 +640,10 @@ public class ExperimentoClasseVsSku implements CommandLineRunner {
                     .append(" (").append(f.mercados()).append(" mercados, ")
                     .append(f.observacoes()).append(" observacoes)");
         }
+        // O piso entra no cabecalho porque ele muda o N de cada braco, e duas
+        // tabelas com o mesmo cabecalho de populacao e pisos diferentes nao se
+        // comparam linha a linha.
+        sb.append(" | piso de completude ").append(virgula(num(config.completudeMinima(), 2)));
         return sb.append(" -->\n\n").toString();
     }
 
@@ -503,7 +655,8 @@ public class ExperimentoClasseVsSku implements CommandLineRunner {
         linha(sb, "N de mercados na base", m, x -> Integer.toString(x.nMercados()));
         linha(sb, "mercados com cesta completa", m, x -> Integer.toString(x.cestaCompleta()));
         linha(sb, "completude média", m, x -> virgula(num(x.completudeMedia(), 3)));
-        linha(sb, "mercados acima do piso de 0,5", m, x -> Integer.toString(x.acimaDoPiso()));
+        linha(sb, "mercados acima do piso de " + virgula(num(config.completudeMinima(), 2)),
+                m, x -> Integer.toString(x.acimaDoPiso()));
         linha(sb, "correlação de ordem com o braço SKU (Kendall τ-b)", m,
                 x -> virgula(num(x.tau(), 3)));
         linha(sb, "dos 6 primeiros, quantos saem do top-6", m, x -> Integer.toString(x.top6Saem()));

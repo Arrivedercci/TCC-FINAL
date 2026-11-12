@@ -26,13 +26,20 @@ public class ClasseDeProdutoRepository {
     /**
      * Uma linha de {@code produto-classe.csv} que entra numa classe.
      *
-     * @param unidadeMedida       transcrito da coluna {@code apresentacao} do
-     *                            proprio GTIN, nao copiado da classe. E o que
-     *                            faz a view {@code classe_inconsistente} ter o
-     *                            que comparar.
+     * @param apresentacao        o texto curado como esta no arquivo ("integral
+     *                            1 L com tampa", "IQF zip 1 kg"). E a UNICA
+     *                            coisa que distingue dois GTINs da mesma marca
+     *                            dentro de uma classe: as outras duas colunas
+     *                            descritivas sao obrigatoriamente iguais entre
+     *                            membros, pelo invariante da 2.3.
+     * @param unidadeMedida       derivado da {@code apresentacao} do proprio
+     *                            GTIN, nao copiado da classe. E o que faz a
+     *                            view {@code classe_inconsistente} ter o que
+     *                            comparar.
      */
     public record ProdutoClasseSeed(long gtin, String classeSlug, String marca,
-                                    String unidadeMedida, BigDecimal quantidadeEmbalagem) {
+                                    String apresentacao, String unidadeMedida,
+                                    BigDecimal quantidadeEmbalagem) {
     }
 
     private static final String UPSERT_CLASSE = """
@@ -45,7 +52,7 @@ public class ClasseDeProdutoRepository {
             """;
 
     /**
-     * Atribui a classe e grava a apresentacao do GTIN.
+     * Atribui a classe e grava a apresentacao curada do GTIN.
      *
      * <p>UPDATE e nao INSERT, e so em produto que JA existe. Produto nasce de
      * observacao, e {@code descricao_canonica} e NOT NULL: criar a linha aqui
@@ -59,6 +66,7 @@ public class ClasseDeProdutoRepository {
             UPDATE produto SET
                 classe_id            = (SELECT id FROM classe_produto WHERE slug = ?),
                 marca                = COALESCE(?, marca),
+                apresentacao         = ?,
                 unidade_medida       = ?,
                 quantidade_embalagem = ?,
                 atualizado_em        = now()
@@ -92,9 +100,10 @@ public class ClasseDeProdutoRepository {
         int[][] r = jdbc.batchUpdate(ATRIBUIR_CLASSE, mapeamento, mapeamento.size(), (ps, m) -> {
             ps.setString(1, m.classeSlug());
             ps.setString(2, m.marca());
-            ps.setString(3, m.unidadeMedida());
-            ps.setBigDecimal(4, m.quantidadeEmbalagem());
-            ps.setLong(5, m.gtin());
+            ps.setString(3, m.apresentacao());
+            ps.setString(4, m.unidadeMedida());
+            ps.setBigDecimal(5, m.quantidadeEmbalagem());
+            ps.setLong(6, m.gtin());
         });
         return somar(r);
     }

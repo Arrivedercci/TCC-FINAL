@@ -24,8 +24,18 @@ import java.util.Map;
 @Repository
 public class CatalogoReader {
 
-    /** Um membro da classe: a marca que o usuario ve e pode desmarcar. */
-    public record Membro(long gtin, String marca) {
+    /**
+     * Um membro da classe: a marca que o usuario ve e pode desmarcar.
+     *
+     * @param apresentacao transcricao curada do GTIN ("integral 1 L com tampa").
+     *                     Serve para distinguir dois membros da MESMA marca —
+     *                     Betania tem dois codigos de leite, a Finna tres de
+     *                     farinha — porque unidade e quantidade sao iguais entre
+     *                     membros por forca do invariante da ADR-013 2.3. Nulo
+     *                     em base carregada antes da migracao V3; quem exibe
+     *                     trata nulo como "nada a acrescentar".
+     */
+    public record Membro(long gtin, String marca, String apresentacao) {
     }
 
     /**
@@ -56,7 +66,7 @@ public class CatalogoReader {
 
     private static final String SELECT_CLASSES = """
             SELECT c.id, c.slug, c.rotulo, c.unidade_medida, c.quantidade_embalagem,
-                   p.gtin, p.marca
+                   p.gtin, p.marca, p.apresentacao
             FROM classe_produto c
             LEFT JOIN produto p ON p.classe_id = c.id
             %s
@@ -151,7 +161,8 @@ public class CatalogoReader {
             long gtin = rs.getLong("gtin");
             if (!rs.wasNull()) {
                 membros.computeIfAbsent(id, i -> new ArrayList<>())
-                        .add(new Membro(gtin, rs.getString("marca")));
+                        .add(new Membro(gtin, rs.getString("marca"),
+                                rs.getString("apresentacao")));
             }
         });
 

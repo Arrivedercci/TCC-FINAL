@@ -70,6 +70,10 @@ class CensoNovIntegracaoTest {
     private static final long EKOBOM_ACUCAR = 7898963108993L;
     private static final long AGROVALE_2O_CODIGO = 7898060250038L;
 
+    /** Os dois codigos de leite Betania: mesma marca, mesma classe. */
+    private static final long BETANIA_COM_TAMPA = 7898403782387L;
+    private static final long BETANIA_SEM_TAMPA = 7898403780130L;
+
     @Autowired private IngestaoRepository ingestao;
     @Autowired private ProjecoesService projecoes;
     @Autowired private CargaDeClasses classes;
@@ -110,6 +114,25 @@ class CensoNovIntegracaoTest {
 
     @Test
     @Order(3)
+    @DisplayName("a apresentacao curada chega ao banco e distingue os codigos da mesma marca")
+    void apresentacaoNoBanco() {
+        // Migracao V3. Sem isto, os dois codigos de leite Betania ficam com
+        // marca, unidade e quantidade IDENTICAS no banco — o invariante da 2.3
+        // obriga as duas ultimas a serem iguais —, e a tela mostra duas linhas
+        // "Betania" que ninguem consegue separar.
+        assertThat(apresentacao(BETANIA_COM_TAMPA)).isEqualTo("integral 1 L com tampa");
+        assertThat(apresentacao(BETANIA_SEM_TAMPA)).isEqualTo("integral 1 L");
+
+        // E chega para todos: apresentacao nula num GTIN classificado seria uma
+        // marca que a folha nao sabe rotular.
+        assertThat(contar("""
+                SELECT count(*) FROM produto
+                WHERE classe_id IS NOT NULL AND (apresentacao IS NULL OR apresentacao = '')
+                """)).isZero();
+    }
+
+    @Test
+    @Order(4)
     @DisplayName("as exclusoes de classe entram como produto, mas sem classe")
     void exclusoesFicamSemClasse() {
         for (long gtin : new long[] {SIOL_500ML, AVIACAO_LATA, EKOBOM_FEIJAO, EKOBOM_ACUCAR,
@@ -126,7 +149,7 @@ class CensoNovIntegracaoTest {
     }
 
     @Test
-    @Order(4)
+    @Order(5)
     @DisplayName("rodar a carga de novo nao grava nada")
     void idempotente() throws IOException {
         long obsAntes = contar("SELECT count(*) FROM observacao_preco");
@@ -138,6 +161,11 @@ class CensoNovIntegracaoTest {
         assertThat(contar("SELECT count(*) FROM produto WHERE classe_id IS NOT NULL"))
                 .isEqualTo(classificadosAntes);
         assertThat(repositorio.inconsistencias()).isEmpty();
+    }
+
+    private String apresentacao(long gtin) {
+        return jdbc.queryForObject(
+                "SELECT apresentacao FROM produto WHERE gtin = ?", String.class, gtin);
     }
 
     private long membros(String slug) {

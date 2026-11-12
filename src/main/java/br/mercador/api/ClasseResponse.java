@@ -22,7 +22,14 @@ public record ClasseResponse(
         BigDecimal quantidadeEmbalagem,
         List<MembroResponse> membros
 ) {
-    public record MembroResponse(String gtin, String marca) {
+    /**
+     * @param apresentacao so e util quando a marca REPETE dentro da classe, e
+     *                     quem decide isso e o app: ele tem a lista inteira na
+     *                     mao e sabe se ha duas Betanias para desempatar. O
+     *                     servidor manda sempre e nao decide pela tela. Pode ser
+     *                     nulo em GTIN classificado antes da migracao V3.
+     */
+    public record MembroResponse(String gtin, String marca, String apresentacao) {
     }
 
     public static ClasseResponse de(ClasseDoCatalogo classe) {
@@ -32,7 +39,8 @@ public record ClasseResponse(
                 classe.unidadeMedida(),
                 classe.quantidadeEmbalagem(),
                 classe.membros().stream()
-                        .map(m -> new MembroResponse(Long.toString(m.gtin()), m.marca()))
+                        .map(m -> new MembroResponse(Long.toString(m.gtin()), m.marca(),
+                                m.apresentacao()))
                         .toList());
     }
 }

@@ -6,6 +6,7 @@ import br.mercador.ingestion.PriceSourcePort;
 import br.mercador.ingestion.ResultadoMapeamento;
 import br.mercador.shared.csv.Csv;
 import br.mercador.shared.geo.Haversine;
+import br.mercador.shared.texto.Texto;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -15,11 +16,9 @@ import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
-import java.text.Normalizer;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
 
 /**
  * Fonte offline: le observacoes de um CSV.
@@ -54,10 +53,11 @@ public class CsvSeedAdapter implements PriceSourcePort {
 
     @Override
     public ResultadoMapeamento buscar(ConsultaPrecos consulta) {
-        String termo = normalizar(consulta.termo());
+        String termo = Texto.chaveDeComparacao(consulta.termo());
 
         List<ObservacaoBruta> encontradas = base.stream()
-                .filter(o -> o.descricao() != null && normalizar(o.descricao()).contains(termo))
+                .filter(o -> o.descricao() != null
+                        && Texto.chaveDeComparacao(o.descricao()).contains(termo))
                 .filter(o -> Haversine.distanciaKm(
                         consulta.latitude(), consulta.longitude(),
                         o.latitude(), o.longitude()) <= consulta.raioKm())
@@ -72,13 +72,6 @@ public class CsvSeedAdapter implements PriceSourcePort {
         }
 
         return new ResultadoMapeamento(encontradas, encontradas.size(), 0, 0, 0, 0);
-    }
-
-    private static String normalizar(String texto) {
-        return Normalizer.normalize(texto, Normalizer.Form.NFD)
-                .replaceAll("\\p{M}", "")
-                .toUpperCase(Locale.ROOT)
-                .trim();
     }
 
     /**

@@ -39,7 +39,8 @@ class ResolvedorDeItensTest {
     private static final ClasseDoCatalogo LEITE = new ClasseDoCatalogo(
             (short) 1, "leite-uht-integral-1l", "Leite UHT integral 1 L", "L",
             new BigDecimal("1.000"),
-            List.of(new Membro(BETANIA, "Betania"), new Membro(PIRACANJUBA, "Piracanjuba")));
+            List.of(new Membro(BETANIA, "Betania", "integral 1 L com tampa"),
+                    new Membro(PIRACANJUBA, "Piracanjuba", "integral 1 L")));
 
     private CatalogoReader catalogo;
     private ResolvedorDeItens resolvedor;

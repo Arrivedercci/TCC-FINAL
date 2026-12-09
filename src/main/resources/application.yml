@@ -82,7 +82,7 @@ mercador:
     # Numero de finalistas que recebem distancia de rota real (ADR-009).
     finalistas-para-rota: 20
     # Quantos mercados o pre-filtro geografico devolve no maximo.
-    max-candidatos: 50
+    max-candidatos: 500
     raio-busca-km-padrao: 10
     municipio-ibge-padrao: 2927408
     # Observacao mais velha que isto e tratada como ausente: preco defasado e

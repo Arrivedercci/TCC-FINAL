@@ -3,6 +3,7 @@ package br.mercador.pricing.persistence;
 import br.mercador.basket.domain.ChaveDeItem;
 import br.mercador.basket.domain.ItemDaLista;
 import br.mercador.recommendation.domain.OfertaLocal;
+import br.mercador.recommendation.domain.RegraDeImputacao;
 import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.stereotype.Repository;
@@ -16,8 +17,10 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.TreeMap;
+import java.util.function.Function;
 
 /**
  * Leitura dos precos que alimentam a recomendacao.
@@ -245,6 +248,37 @@ public class PrecoVigenteReader {
      * o raio pedido.
      */
     private Map<String, BigDecimal> medianasEmTempoDeConsulta(List<ItemDaLista> itens) {
+        return referenciasEmTempoDeConsulta(itens, PrecoVigenteReader::mediana);
+    }
+
+    /**
+     * O valor de referencia de cada item sob outra regra de imputacao — so para
+     * a analise de sensibilidade ({@code ExperimentoDeSensibilidade}).
+     *
+     * <p>{@link RegraDeImputacao#MEDIANA} devolve exatamente
+     * {@link #medianasPorItem}, pelo mesmo caminho da producao. As outras
+     * regras sao calculadas em tempo de consulta para TODOS os itens, SKU
+     * inclusive: com um GTIN so, o conjunto "menor preco de cada mercado" e o
+     * proprio preco de cada mercado, que e a mesma populacao da view.
+     *
+     * <p>Um item sem preco em lugar nenhum continua fora do mapa, em qualquer
+     * regra — inclusive em {@link RegraDeImputacao#ZERO}: "sem referencia" e
+     * "custa zero" sao coisas diferentes para a completude.
+     */
+    public Map<String, BigDecimal> referenciasPorItem(List<ItemDaLista> itens,
+                                                      RegraDeImputacao regra) {
+        Objects.requireNonNull(regra, "regra");
+        if (regra == RegraDeImputacao.MEDIANA) {
+            return medianasPorItem(itens);
+        }
+        if (itens.isEmpty()) {
+            return Map.of();
+        }
+        return Map.copyOf(referenciasEmTempoDeConsulta(itens, regra::referencia));
+    }
+
+    private Map<String, BigDecimal> referenciasEmTempoDeConsulta(
+            List<ItemDaLista> itens, Function<List<BigDecimal>, BigDecimal> regra) {
         Set<Long> todos = gtinsDe(itens);
 
         // gtin -> cnpj -> valor
@@ -260,7 +294,7 @@ public class PrecoVigenteReader {
                             .put(rs.getString("cnpj").trim(), rs.getBigDecimal("valor"));
                 });
 
-        Map<String, BigDecimal> medianas = new HashMap<>();
+        Map<String, BigDecimal> referencias = new HashMap<>();
         for (ItemDaLista item : itens) {
             // O MENOR preco de cada mercado, entre as marcas aceitas.
             Map<String, BigDecimal> maisBaratoPorMercado = new TreeMap<>();
@@ -271,10 +305,11 @@ public class PrecoVigenteReader {
                 }
             }
             if (!maisBaratoPorMercado.isEmpty()) {
-                medianas.put(item.id(), mediana(new ArrayList<>(maisBaratoPorMercado.values())));
+                referencias.put(item.id(),
+                        regra.apply(new ArrayList<>(maisBaratoPorMercado.values())));
             }
         }
-        return medianas;
+        return referencias;
     }
 
     /**

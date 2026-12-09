@@ -9,6 +9,7 @@ import br.mercador.recommendation.domain.CatalogoDaConsulta;
 import br.mercador.recommendation.domain.DistanciaPort;
 import br.mercador.recommendation.domain.MontadorDeCandidato;
 import br.mercador.recommendation.domain.OfertaLocal;
+import br.mercador.recommendation.domain.RegraDeImputacao;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
@@ -48,6 +49,15 @@ public class MontadorDeCandidatosService {
     }
 
     public List<CandidatoMercado> montar(PedidoDeRecomendacao pedido) {
+        return montar(pedido, RegraDeImputacao.MEDIANA);
+    }
+
+    /**
+     * O mesmo, com outra regra de imputacao para os itens que a loja nao
+     * vendeu. So a analise de sensibilidade passa outra regra que nao a
+     * mediana; a producao sempre chega pelo metodo de cima.
+     */
+    public List<CandidatoMercado> montar(PedidoDeRecomendacao pedido, RegraDeImputacao regra) {
         double raioKm = pedido.raioKm() == null ? config.raioBuscaKmPadrao() : pedido.raioKm();
         int municipio = pedido.municipioIbge() == null
                 ? config.municipioIbgePadrao() : pedido.municipioIbge();
@@ -72,8 +82,13 @@ public class MontadorDeCandidatosService {
         // recebe sempre a mesma forma (ADR-013 4).
         Map<String, Map<String, OfertaLocal>> ofertasPorMercado =
                 precos.ofertasPorMercado(pedido.itens(), cnpjs, config.idadeMaximaHoras());
+        // A mediana segue pelo mesmo metodo de sempre; as outras regras, pelo
+        // caminho de sensibilidade do leitor.
         CatalogoDaConsulta catalogo = new CatalogoDaConsulta(
-                precos.medianasPorItem(pedido.itens()), pedido.rotulos());
+                regra == RegraDeImputacao.MEDIANA
+                        ? precos.medianasPorItem(pedido.itens())
+                        : precos.referenciasPorItem(pedido.itens(), regra),
+                pedido.rotulos());
 
         // 3. distancias em lote (ADR-009, fase 2 quando o OSRM estiver ligado)
         Map<String, Double> porCnpj = distancias.distanciasKm(

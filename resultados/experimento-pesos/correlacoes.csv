@@ -1,0 +1,4 @@
+criterio_a,criterio_b,pearson_direcao_canonica
+PRECO,DISTANCIA,-0.0350
+PRECO,COMPLETUDE,0.6821
+DISTANCIA,COMPLETUDE,-0.1151

@@ -1,0 +1,9 @@
+parametro,valor
+entrada,resultados\experimento-classe-10nov\ranking.csv
+braco,cheia
+alternativas,54
+percentil-dos-pesos,1.0000
+percentil-do-ranking,0.9500
+piso-do-ranking,0.0000
+smaa-semente,20261110
+smaa-amostras,100000

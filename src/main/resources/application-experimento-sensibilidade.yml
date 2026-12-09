@@ -1,0 +1,39 @@
+# Sensibilidade ao percentil de aparo e a regra de imputacao.
+#
+# Mesma base, mesmos bracos e mesmo centro do experimento canonico (perfil
+# `experimento`), repetidos aqui porque este perfil roda SOZINHO: ativar os
+# dois juntos rodaria tambem o experimento de classe.
+#
+#   docker compose down -v && docker compose up -d
+#   mvn spring-boot:run -Dspring-boot.run.profiles=carga,carga-censo-nov
+#   mvn spring-boot:run -Dspring-boot.run.profiles=experimento-sensibilidade
+#
+# Varia UM parametro por vez a partir do padrao de producao
+# (mercador.recomendacao.percentil-corte e imputacao pela mediana). O
+# percentil de producao e a mediana entram sempre, mesmo que nao listados:
+# sao a referencia do τb.
+#
+# Override, como nos outros perfis, por -Dspring-boot.run.arguments="--chave=valor":
+#
+#   -Dspring-boot.run.arguments="--mercador.experimento-sensibilidade.percentis=1.0,0.95,0.90,0.80"
+mercador:
+  experimento:
+    bracos: seed/experimento-conjunto-aceito-10nov.csv
+    latitude: -12.9666632
+    longitude: -38.4373196
+    raio-km: 3.0
+  experimento-sensibilidade:
+    saida: resultados/experimento-sensibilidade
+    percentis: 1.0,0.95,0.90
+    # MEDIANA, MEDIA, PERCENTIL_25, PERCENTIL_75, MINIMO, MAXIMO, ZERO
+    # (ZERO = sem estimativa: o item ausente custa zero e continua ausente
+    # na completude).
+    regras: MEDIANA,MEDIA,PERCENTIL_25,PERCENTIL_75,MINIMO,MAXIMO,ZERO
+    # SMAA de cada cenario: mesma semente e mesmo numero de sorteios do
+    # experimento de pesos, para a aceitabilidade do cenario padrao ser a
+    # mesma do artigo.
+    smaa-semente: 20261110
+    smaa-amostras: 100000
+  recomendacao:
+    # A base tem 130 mercados; o teto de producao (50) recortaria a regiao.
+    max-candidatos: 500

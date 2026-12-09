@@ -1,6 +1,7 @@
 package br.mercador.experiment;
 
 import br.mercador.recommendation.RecomendacaoProperties;
+import br.mercador.recommendation.domain.VencedoresPotenciais;
 import br.mercador.recommendation.domain.Avaliacao;
 import br.mercador.recommendation.domain.CandidatoMercado;
 import br.mercador.recommendation.domain.Criterio;
@@ -171,7 +172,18 @@ public class ExperimentoDePesos implements CommandLineRunner {
         log.info("SMAA: {} de {} mercados vencem em alguma parte do espaco de pesos.",
                 smaa.mercadosQueVencemEmAlgumLugar(), smaa.alternativas());
 
-        escrever(bracos, rankings, matriz, critic, smaa, candidatos.size());
+        // A mesma pergunta respondida sem sorteio: o que o SMAA sustenta para os
+        // vetores sorteados, um programa linear por mercado demonstra para o
+        // simplex inteiro (VencedoresPotenciais).
+        List<VencedoresPotenciais.Resultado> lp =
+                new VencedoresPotenciais(motor).analisar(candidatos);
+        log.info("Programacao linear: {} mercados vencem com algum vetor de pesos, {} so "
+                        + "empatam, {} nunca vencem.",
+                contar(lp, VencedoresPotenciais.Situacao.VENCE),
+                contar(lp, VencedoresPotenciais.Situacao.SO_EMPATA),
+                contar(lp, VencedoresPotenciais.Situacao.NUNCA_VENCE));
+
+        escrever(bracos, rankings, matriz, critic, smaa, lp, candidatos.size());
         log.info("Experimento de pesos concluido. Artefatos em {}", saida.toAbsolutePath());
     }
 
@@ -235,9 +247,15 @@ public class ExperimentoDePesos implements CommandLineRunner {
         return indice;
     }
 
+    private static long contar(List<VencedoresPotenciais.Resultado> lp,
+                               VencedoresPotenciais.Situacao situacao) {
+        return lp.stream().filter(r -> r.situacao() == situacao).count();
+    }
+
     private void escrever(List<Braco> bracos, Map<String, List<Avaliacao>> rankings,
                           MatrizDeDecisao matriz, PesosPorCritic critic,
-                          Smaa.ResultadoSmaa smaa, int alternativas) throws IOException {
+                          Smaa.ResultadoSmaa smaa, List<VencedoresPotenciais.Resultado> lp,
+                          int alternativas) throws IOException {
         Files.createDirectories(saida);
         exigirDiretorioDaMesmaConfiguracao(alternativas);
 
@@ -294,8 +312,29 @@ public class ExperimentoDePesos implements CommandLineRunner {
         }
         Files.write(saida.resolve("smaa.csv"), aceitabilidade, StandardCharsets.UTF_8);
 
+        List<String> lpCsv = new ArrayList<>();
+        lpCsv.add("cnpj,nome,margem_maxima,peso_preco,peso_distancia,peso_completude,situacao");
+        for (VencedoresPotenciais.Resultado r : lp) {
+            lpCsv.add("%s,%s,%s,%s,%s,%s,%s".formatted(r.cnpj(), Csv.escapar(r.nome()),
+                    num(r.margem(), 6), num(r.pesos().preco(), 6),
+                    num(r.pesos().distancia(), 6), num(r.pesos().completude(), 6),
+                    r.situacao()));
+        }
+        Files.write(saida.resolve("vencedores-lp.csv"), lpCsv, StandardCharsets.UTF_8);
+
+        // Sem nota empatada, a fracao de pares na mesma ordem e (1 + τb) / 2.
+        List<String> empates = new ArrayList<>();
+        empates.add("braco," + EmpatesDeNota.CABECALHO);
+        for (Braco b : bracos) {
+            EmpatesDeNota e = EmpatesDeNota.de(rankings.get(b.nome()));
+            empates.add("%s,%d,%d,%s".formatted(Csv.escapar(b.nome()), e.mercados(),
+                    e.paresVizinhosEmpatados(), num(e.menorDiferenca(), 9)));
+        }
+        Files.write(saida.resolve("empates.csv"), empates, StandardCharsets.UTF_8);
+
         Files.writeString(saida.resolve("tabela.md"),
-                tabela(bracos, rankings, smaa, alternativas), StandardCharsets.UTF_8);
+                tabela(bracos, rankings, smaa, alternativas) + tabelaLp(lp),
+                StandardCharsets.UTF_8);
         Files.write(saida.resolve("configuracao.csv"), configuracaoEfetiva(alternativas),
                 StandardCharsets.UTF_8);
     }
@@ -342,6 +381,29 @@ public class ExperimentoDePesos implements CommandLineRunner {
                     .append(virgula(num(p.preco(), 2))).append(" · ")
                     .append(virgula(num(p.distancia(), 2))).append(" · ")
                     .append(virgula(num(p.completude(), 2))).append(" |\n");
+        }
+        return sb.toString();
+    }
+
+    private static String tabelaLp(List<VencedoresPotenciais.Resultado> lp) {
+        StringBuilder sb = new StringBuilder();
+        sb.append("\nProgramacao linear (sem sorteio): ")
+                .append(contar(lp, VencedoresPotenciais.Situacao.VENCE))
+                .append(" mercados vencem com algum vetor de pesos, ")
+                .append(contar(lp, VencedoresPotenciais.Situacao.SO_EMPATA))
+                .append(" so empatam com o vencedor no melhor caso e ")
+                .append(contar(lp, VencedoresPotenciais.Situacao.NUNCA_VENCE))
+                .append(" nunca vencem:\n\n");
+        sb.append("| mercado | maior vantagem | pesos em que ela ocorre (preço · distância · completude) |\n");
+        sb.append("|---|---|---|\n");
+        for (VencedoresPotenciais.Resultado r : lp) {
+            if (r.situacao() == VencedoresPotenciais.Situacao.VENCE) {
+                sb.append("| ").append(r.nome()).append(" | ")
+                        .append(virgula(num(r.margem(), 4))).append(" | ")
+                        .append(virgula(num(r.pesos().preco(), 2))).append(" · ")
+                        .append(virgula(num(r.pesos().distancia(), 2))).append(" · ")
+                        .append(virgula(num(r.pesos().completude(), 2))).append(" |\n");
+            }
         }
         return sb.toString();
     }

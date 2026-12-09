@@ -1,0 +1,6 @@
+braco,procedencia,peso_preco,peso_distancia,peso_completude
+Baseline,julgamento declarado (ADR-007 rev. 2),0.500000,0.200000,0.300000
+BWM,"elicitacao do autor, xi^L = 0.0889",0.244444,0.111111,0.644444
+Entropia,extraido da matriz (54 alternativas),0.028205,0.780610,0.191185
+CRITIC,extraido da matriz (54 alternativas),0.210428,0.403437,0.386135
+Desvio-padrao,extraido da matriz (54 alternativas),0.253892,0.306274,0.439835

@@ -1,0 +1,11 @@
+braco_a,braco_b,kendall_tau_b,mercados_comuns
+Baseline,BWM,0.8756,54
+Baseline,Entropia,0.2662,54
+Baseline,CRITIC,0.6771,54
+Baseline,Desvio-padrao,0.8211,54
+BWM,Entropia,0.1978,54
+BWM,CRITIC,0.6087,54
+BWM,Desvio-padrao,0.7554,54
+Entropia,CRITIC,0.5807,54
+Entropia,Desvio-padrao,0.4340,54
+CRITIC,Desvio-padrao,0.8532,54

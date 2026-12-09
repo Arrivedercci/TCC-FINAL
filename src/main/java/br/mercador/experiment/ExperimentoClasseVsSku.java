@@ -1,13 +1,12 @@
 package br.mercador.experiment;
 
-import br.mercador.basket.application.ItemSolicitado;
 import br.mercador.basket.application.ResolvedorDeItens;
 import br.mercador.recommendation.RecomendacaoProperties;
 import br.mercador.recommendation.application.MontadorDeCandidatosService;
-import br.mercador.recommendation.application.PedidoDeRecomendacao;
 import br.mercador.recommendation.domain.Avaliacao;
 import br.mercador.recommendation.domain.CandidatoMercado;
 import br.mercador.recommendation.domain.ElicitacaoDeReferencia;
+import br.mercador.recommendation.domain.RegraDeImputacao;
 import br.mercador.recommendation.domain.WeightedScoring;
 import br.mercador.shared.csv.Csv;
 import org.slf4j.Logger;
@@ -15,13 +14,10 @@ import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.context.annotation.Profile;
-import org.springframework.core.io.ClassPathResource;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
 
-import java.io.BufferedReader;
 import java.io.IOException;
-import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -32,7 +28,6 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
-import java.util.TreeMap;
 
 /**
  * O experimento da ADR-013 9: analise de sensibilidade a tolerancia de
@@ -84,17 +79,14 @@ public class ExperimentoClasseVsSku implements CommandLineRunner {
 
 
     /** Ordem de exibicao, e tambem o braco de referencia: o primeiro. */
-    private static final List<String> ORDEM = List.of("sku", "classe2", "cheia");
+    private static final List<String> ORDEM = MontagemDosBracos.ORDEM;
     private static final Map<String, String> TITULO = Map.of(
             "sku", "SKU único",
             "classe2", "classe restrita a 2",
             "cheia", "classe cheia");
 
-    private final MontadorDeCandidatosService montador;
-    private final ResolvedorDeItens resolvedor;
+    private final MontagemDosBracos montagem;
     private final RecomendacaoProperties config;
-    private final JdbcTemplate jdbc;
-    private final boolean aceitarBaseMista;
     private final double latitude;
     private final double longitude;
     private final double raioKm;
@@ -117,11 +109,9 @@ public class ExperimentoClasseVsSku implements CommandLineRunner {
             // sobre a populacao que ele descreve (30/09 ou 10/11).
             @Value("${mercador.experimento.bracos:seed/experimento-conjunto-aceito-10nov.csv}")
             String arquivoBracos) {
-        this.montador = montador;
-        this.resolvedor = resolvedor;
+        this.montagem = new MontagemDosBracos(montador, resolvedor, config, jdbc,
+                aceitarBaseMista, latitude, longitude, raioKm, arquivoBracos);
         this.config = config;
-        this.jdbc = jdbc;
-        this.aceitarBaseMista = aceitarBaseMista;
         this.latitude = latitude;
         this.longitude = longitude;
         this.raioKm = raioKm;
@@ -134,10 +124,6 @@ public class ExperimentoClasseVsSku implements CommandLineRunner {
                           int acimaDoPiso, double tau, int comuns, int top6Saem,
                           int top6TrocamPosicao, List<Avaliacao> ranking,
                           List<CandidatoMercado> candidatos) {
-    }
-
-    /** Uma coleta presente no banco. */
-    private record Fonte(String nome, long observacoes, long mercados, long gtins) {
     }
 
     @Override
@@ -159,41 +145,16 @@ public class ExperimentoClasseVsSku implements CommandLineRunner {
                 config.maxCandidatos(), num(raioKm, 2),
                 num(latitude, 7), num(longitude, 7), arquivoBracos);
 
-        List<Fonte> fontes = exigirPopulacaoDeclarada();
-        Map<String, Map<String, Set<Long>>> bracos = ajustarAoCatalogo(lerBracos());
+        List<MontagemDosBracos.Fonte> fontes = montagem.exigirPopulacaoDeclarada();
+        Map<String, Map<String, Set<Long>>> bracos = montagem.lerBracosAjustados();
         var motor = new WeightedScoring(config.percentilCorte(), config.completudeMinima());
         var pesos = ElicitacaoDeReferencia.pesos();
 
-        Map<String, List<CandidatoMercado>> candidatos = new LinkedHashMap<>();
+        Map<String, List<CandidatoMercado>> candidatos =
+                montagem.candidatos(bracos, RegraDeImputacao.MEDIANA);
         Map<String, List<Avaliacao>> rankings = new LinkedHashMap<>();
-
         for (String braco : ORDEM) {
-            List<ItemSolicitado> solicitados = new ArrayList<>();
-            for (var e : bracos.get(braco).entrySet()) {
-                // Quantidade 1 por classe: o experimento mede a substituicao de
-                // marca, nao o peso de cada item na cesta.
-                solicitados.add(ehGtin(e.getKey())
-                        ? ItemSolicitado.porGtin(Long.parseLong(e.getKey()), 1)
-                        : ItemSolicitado.porClasse(e.getKey(), e.getValue(), 1));
-            }
-            var resolvida = resolvedor.resolver(solicitados);
-            var pedido = new PedidoDeRecomendacao(resolvida.itens(), latitude, longitude,
-                    raioKm, config.municipioIbgePadrao(), pesos, resolvida.rotulos());
-
-            List<CandidatoMercado> doBraco = montador.montar(pedido);
-            candidatos.put(braco, doBraco);
-            rankings.put(braco, motor.ranquear(doBraco, pesos));
-
-            if (doBraco.size() >= config.maxCandidatos()) {
-                log.warn("O braco '{}' encostou no teto de max-candidatos ({}): "
-                                + "o resultado e um RECORTE dos mercados mais proximos, "
-                                + "nao a regiao. Suba --mercador.recomendacao.max-candidatos.",
-                        braco, config.maxCandidatos());
-            }
-            log.info("Braco '{}': {} mercados, {} itens na cesta, {} GTINs aceitos.",
-                    braco, doBraco.size(), resolvida.itens().size(),
-                    resolvida.itens().stream()
-                            .mapToInt(i -> i.chave().gtinsAceitos().size()).sum());
+            rankings.put(braco, motor.ranquear(candidatos.get(braco), pesos));
         }
 
         List<String> referencia = cnpjsDe(rankings.get(ORDEM.get(0)));
@@ -204,73 +165,6 @@ public class ExperimentoClasseVsSku implements CommandLineRunner {
 
         escrever(medidas, bracos, fontes);
         log.info("Experimento concluido. Artefatos em {}", saida.toAbsolutePath());
-    }
-
-    /**
-     * Recusa rodar sobre banco com mais de uma coleta.
-     *
-     * <p>Esta checagem existe por causa de um erro que aconteceu de verdade: o
-     * banco de desenvolvimento tinha a base de 22/09 E o censo de 30/09
-     * carregados juntos, e nada no caminho avisava. {@code preco_vigente} e
-     * {@code DISTINCT ON (gtin, cnpj)} ordenado por data — ele nao sabe de
-     * fonte, entao as duas coletas se misturam: a mais nova ganha onde as duas
-     * tem o par, e a mais velha PREENCHE as lacunas. O efeito e silencioso e
-     * grande: 102 mercados viram 114, as medianas de imputacao mudam, e o
-     * experimento mede uma populacao diferente da que o texto declara.
-     *
-     * <p>Numero errado na monografia sem nenhum sintoma e exatamente o que esta
-     * classe nao pode produzir. Entao ela para, nomeia as coletas que achou e
-     * diz como consertar. {@code --mercador.experimento.aceitar-base-mista=true}
-     * segue em frente, para quem QUISER medir a uniao — e nesse caso as coletas
-     * vao para {@code populacao.csv} e para o cabecalho da tabela, para o
-     * artefato dizer sobre o que ele fala.
-     */
-    private List<Fonte> exigirPopulacaoDeclarada() {
-        List<Fonte> fontes = new ArrayList<>();
-        jdbc.query("""
-                SELECT fonte,
-                       count(*)             AS observacoes,
-                       count(DISTINCT cnpj) AS mercados,
-                       count(DISTINCT gtin) AS gtins
-                FROM observacao_preco
-                GROUP BY fonte
-                ORDER BY fonte
-                """, rs -> {
-            fontes.add(new Fonte(rs.getString("fonte"), rs.getLong("observacoes"),
-                    rs.getLong("mercados"), rs.getLong("gtins")));
-        });
-
-        if (fontes.isEmpty()) {
-            throw new IllegalStateException("Nao ha observacao nenhuma no banco. "
-                    + "Carregue a base antes: mvn spring-boot:run "
-                    + "-Dspring-boot.run.profiles=carga,carga-censo (30/09) "
-                    + "ou carga,carga-censo-nov (10/11)");
-        }
-        for (Fonte f : fontes) {
-            log.info("Coleta no banco: '{}' com {} observacoes, {} mercados, {} GTINs.",
-                    f.nome(), f.observacoes(), f.mercados(), f.gtins());
-        }
-        if (fontes.size() > 1 && !aceitarBaseMista) {
-            StringBuilder quais = new StringBuilder();
-            for (Fonte f : fontes) {
-                quais.append(System.lineSeparator())
-                        .append("  - ").append(f.nome()).append(": ")
-                        .append(f.observacoes()).append(" observacoes, ")
-                        .append(f.mercados()).append(" mercados");
-            }
-            throw new IllegalStateException(("O experimento foi recusado: o banco tem %d "
-                    + "coletas carregadas, e os tres bracos seriam medidos sobre a UNIAO "
-                    + "delas, nao sobre a base que a ADR-013 9 declara.%s%n%n"
-                    + "Para medir um censo so, recrie o banco com ele sozinho:%n"
-                    + "  docker compose down -v && docker compose up -d%n"
-                    + "  mvn spring-boot:run -Dspring-boot.run.profiles=carga,carga-censo%n"
-                    + "  (ou carga,carga-censo-nov para o censo de 10/11)%n%n"
-                    + "Nada se perde: as bases sao CSVs em src/main/resources/seed.%n"
-                    + "Para medir a uniao de proposito, passe "
-                    + "--mercador.experimento.aceitar-base-mista=true.")
-                    .formatted(fontes.size(), quais));
-        }
-        return fontes;
     }
 
     private Medida medir(String braco, List<CandidatoMercado> cands,
@@ -346,120 +240,11 @@ public class ExperimentoClasseVsSku implements CommandLineRunner {
         return ranking.stream().map(a -> a.mercado().cnpj()).toList();
     }
 
-    private static boolean ehGtin(String chave) {
-        return chave.chars().allMatch(Character::isDigit);
-    }
 
-    /**
-     * Confronta o conjunto aceito declarado com o catalogo carregado.
-     *
-     * <p>Duas situacoes, tratadas de forma oposta de proposito:
-     * <ul>
-     *   <li>GTIN declarado que <b>nao tem produto</b> na base (nenhuma
-     *   observacao): sai do braco, com aviso. Aceitar uma marca sem preco em
-     *   lugar nenhum nao muda nenhum ranking, e o resolvedor a recusaria como
-     *   "fora da classe" — o arquivo de bracos lista o catalogo inteiro, e nem
-     *   todo membro do catalogo aparece em toda coleta.</li>
-     *   <li>GTIN declarado que <b>tem produto mas nao pertence a classe</b>: o
-     *   experimento PARA. Isso e o arquivo de bracos discordando da curadoria
-     *   de {@code produto-classe.csv}, e medir mesmo assim mudaria a politica
-     *   declarada sem ninguem saber.</li>
-     * </ul>
-     */
-    private Map<String, Map<String, Set<Long>>> ajustarAoCatalogo(
-            Map<String, Map<String, Set<Long>>> bracos) {
-        Map<Long, String> classeDoGtin = new java.util.HashMap<>();
-        jdbc.query("""
-                SELECT p.gtin, c.slug
-                FROM produto p
-                LEFT JOIN classe_produto c ON c.id = p.classe_id
-                """, rs -> {
-            classeDoGtin.put(rs.getLong("gtin"), rs.getString("slug"));
-        });
 
-        List<String> divergentes = new ArrayList<>();
-        for (var braco : bracos.entrySet()) {
-            for (var item : braco.getValue().entrySet()) {
-                if (ehGtin(item.getKey())) {
-                    continue;
-                }
-                var mantidos = new LinkedHashSet<Long>();
-                for (Long gtin : item.getValue()) {
-                    if (!classeDoGtin.containsKey(gtin)) {
-                        log.info("Braco '{}', classe '{}': GTIN {} sem observacao nesta base, "
-                                + "fica fora do conjunto aceito.", braco.getKey(), item.getKey(), gtin);
-                    } else if (!item.getKey().equals(classeDoGtin.get(gtin))) {
-                        // Duas situacoes diferentes, e o diagnostico muda com ela:
-                        // o GTIN pode estar NOUTRA classe (erro de arquivo de
-                        // bracos) ou em CLASSE NENHUMA (foi excluido do
-                        // catalogo, e o arquivo de bracos ficou para tras). A
-                        // segunda dizia "esta em 'null'", que nao e informacao.
-                        String onde = classeDoGtin.get(gtin);
-                        divergentes.add(onde == null
-                                ? "%s: %d declarado em '%s', mas esta SEM CLASSE no catalogo "
-                                        .formatted(braco.getKey(), gtin, item.getKey())
-                                        + "(excluido em produto-classe.csv) e tem observacao "
-                                        + "nesta base - atualize o arquivo de bracos"
-                                : "%s: %d declarado em '%s', no catalogo esta em '%s'"
-                                        .formatted(braco.getKey(), gtin, item.getKey(), onde));
-                    } else {
-                        mantidos.add(gtin);
-                    }
-                }
-                if (mantidos.isEmpty()) {
-                    throw new IllegalStateException("braco '%s', classe '%s': nenhum GTIN "
-                            .formatted(braco.getKey(), item.getKey())
-                            + "aceito tem observacao nesta base");
-                }
-                item.setValue(mantidos);
-            }
-        }
-        if (!divergentes.isEmpty()) {
-            throw new IllegalStateException(("O experimento foi recusado: %s discorda de "
-                    + "produto-classe.csv em %d GTIN(s).%n%s")
-                    .formatted(arquivoBracos, divergentes.size(),
-                            String.join(System.lineSeparator(), divergentes)));
-        }
-        return bracos;
-    }
-
-    /** braco -> (chave do item -> conjunto aceito). TreeMap para ordem estavel. */
-    private Map<String, Map<String, Set<Long>>> lerBracos() throws IOException {
-        Map<String, Map<String, Set<Long>>> bracos = new LinkedHashMap<>();
-        for (String braco : ORDEM) {
-            bracos.put(braco, new TreeMap<>());
-        }
-        try (BufferedReader leitor = new BufferedReader(new InputStreamReader(
-                new ClassPathResource(arquivoBracos).getInputStream(), StandardCharsets.UTF_8))) {
-            leitor.readLine();
-            String linha;
-            while ((linha = leitor.readLine()) != null) {
-                if (linha.isBlank()) {
-                    continue;
-                }
-                List<String> c = Csv.dividir(linha);
-                Map<String, Set<Long>> doBraco = bracos.get(c.get(0).trim());
-                if (doBraco == null) {
-                    throw new IllegalArgumentException("braco desconhecido: " + c.get(0));
-                }
-                // No braco SKU o item e o proprio GTIN, nao a classe: e isso que
-                // faz o braco de referencia rodar em modo SKU de verdade, e nao
-                // numa classe de um elemento que apenas se parece com ele.
-                String chave = "sku".equals(c.get(0).trim()) ? c.get(2).trim() : c.get(1).trim();
-                doBraco.computeIfAbsent(chave, k -> new LinkedHashSet<>())
-                        .add(Long.parseLong(c.get(2).trim()));
-            }
-        }
-        for (var e : bracos.entrySet()) {
-            if (e.getValue().isEmpty()) {
-                throw new IllegalStateException("braco sem itens: " + e.getKey());
-            }
-        }
-        return bracos;
-    }
 
     private void escrever(List<Medida> medidas, Map<String, Map<String, Set<Long>>> bracos,
-                          List<Fonte> fontes) throws IOException {
+                          List<MontagemDosBracos.Fonte> fontes) throws IOException {
         Files.createDirectories(saida);
         exigirDiretorioDaMesmaConfiguracao();
 
@@ -467,7 +252,7 @@ public class ExperimentoClasseVsSku implements CommandLineRunner {
         // CSVs identicos na forma podem ser de bases diferentes.
         List<String> populacao = new ArrayList<>();
         populacao.add("fonte,observacoes,mercados,gtins");
-        for (Fonte f : fontes) {
+        for (MontagemDosBracos.Fonte f : fontes) {
             populacao.add("%s,%d,%d,%d".formatted(
                     Csv.escapar(f.nome()), f.observacoes(), f.mercados(), f.gtins()));
         }
@@ -495,6 +280,17 @@ public class ExperimentoClasseVsSku implements CommandLineRunner {
             }
         }
         Files.write(saida.resolve("ranking.csv"), ranking, StandardCharsets.UTF_8);
+
+        // Se houver nota empatada, o τb deixa de equivaler a "(1 + τb) / 2 dos
+        // pares na mesma ordem", que e como o texto o le. Ver EmpatesDeNota.
+        List<String> empates = new ArrayList<>();
+        empates.add("braco," + EmpatesDeNota.CABECALHO);
+        for (Medida m : medidas) {
+            EmpatesDeNota e = EmpatesDeNota.de(m.ranking());
+            empates.add("%s,%d,%d,%s".formatted(m.braco(), e.mercados(),
+                    e.paresVizinhosEmpatados(), num(e.menorDiferenca(), 9)));
+        }
+        Files.write(saida.resolve("empates.csv"), empates, StandardCharsets.UTF_8);
 
         List<String> aceitos = new ArrayList<>();
         aceitos.add("braco,chave_do_item,gtin");
@@ -632,10 +428,10 @@ public class ExperimentoClasseVsSku implements CommandLineRunner {
     }
 
     /** Diz de que coleta saiu a tabela, dentro da propria tabela. */
-    private String cabecalho(List<Fonte> fontes) {
+    private String cabecalho(List<MontagemDosBracos.Fonte> fontes) {
         StringBuilder sb = new StringBuilder("<!-- ");
         for (int i = 0; i < fontes.size(); i++) {
-            Fonte f = fontes.get(i);
+            MontagemDosBracos.Fonte f = fontes.get(i);
             sb.append(i == 0 ? "" : " + ").append(f.nome())
                     .append(" (").append(f.mercados()).append(" mercados, ")
                     .append(f.observacoes()).append(" observacoes)");

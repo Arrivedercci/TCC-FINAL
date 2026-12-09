@@ -97,6 +97,57 @@ Depois, ligue `mercador.osrm.habilitado: true`.
 
 ---
 
+## Reproduzindo os experimentos da monografia
+
+Todos rodam sobre o levantamento de 10/11/2026 (1.027 observacoes, 130 lojas),
+carregado num banco sozinho. Cada experimento grava os artefatos e a
+configuracao usada em `resultados/`, e se recusa a sobrescrever artefatos de
+outra configuracao.
+
+```bash
+docker compose down -v && docker compose up -d
+mvn spring-boot:run -Dspring-boot.run.profiles=carga,carga-censo-nov
+
+# 1. Substituicao de marcas (SKU x duas marcas x classe cheia)
+mvn spring-boot:run -Dspring-boot.run.profiles=experimento
+#    -> resultados/experimento-classe-10nov/  (tabela.md, ranking.csv, empates.csv, ...)
+
+# 2. Metodo de ponderacao, SMAA e verificacao por programacao linear (consome o ranking do passo 1)
+mvn spring-boot:run -Dspring-boot.run.profiles=experimento-pesos
+#    -> resultados/experimento-pesos/  (tabela.md, smaa.csv, vencedores-lp.csv, tau.csv, empates.csv, ...)
+
+# 3. Sensibilidade ao percentil de aparo e a regra de imputacao
+mvn spring-boot:run -Dspring-boot.run.profiles=experimento-sensibilidade
+#    -> resultados/experimento-sensibilidade/  (tabela.md, sensibilidade.csv,
+#       vencedores-por-vetor.csv, vencedores-lp.csv, smaa.csv)
+```
+
+O controle sem piso de completude do passo 1 e uma segunda rodada com outra
+saida:
+
+```bash
+mvn spring-boot:run -Dspring-boot.run.profiles=experimento \
+  -Dspring-boot.run.arguments="--mercador.recomendacao.completude-minima=0.0 --mercador.experimento.saida=resultados/experimento-classe-10nov-sem-piso"
+```
+
+O que cada artefato novo mede:
+
+- `vencedores-lp.csv`: para cada loja, o resultado de um programa linear que
+  busca o vetor de pesos em que ela tem a maior vantagem sobre todas as demais
+  (`VencedoresPotenciais`). A coluna `situacao` diz se ela vence com algum
+  vetor (`VENCE`, margem positiva), so empata com a vencedora no melhor caso
+  (`SO_EMPATA`) ou nunca vence. E o que confirma, sem sorteio, quais lojas o
+  SMAA encontrou vencendo.
+- `empates.csv`: quantas lojas empatam na nota em cada ranking. Sem empate, a
+  fracao de pares de lojas na mesma ordem e exatamente (1 + τb) / 2.
+- `sensibilidade.csv`: para cada cenario (um parametro mudado, o outro no
+  padrao), a primeira colocada, o τb e o top-6 contra o padrao, por braco.
+
+As regras de imputacao alternativas (`RegraDeImputacao`) existem so para o
+experimento 3: a producao usa sempre a mediana.
+
+---
+
 ## ATENCAO - coleta de dados
 
 O adapter do Preco da Hora vem **desligado**
